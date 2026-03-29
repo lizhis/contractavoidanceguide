@@ -18,6 +18,7 @@ Page({
         this.setData({ result })
       } catch (e) {
         console.error('解析结果失败', e)
+        wx.showToast({ title: '数据加载失败', icon: 'none' })
       }
     }
   }
