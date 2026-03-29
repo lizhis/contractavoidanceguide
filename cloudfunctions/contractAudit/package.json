@@ -2,5 +2,9 @@
   "name": "contractAudit",
   "version": "1.0.0",
   "description": "合同 AI 审计云函数",
-  "main": "index.js"
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.0",
+    "axios": "^1.6.0"
+  }
 }

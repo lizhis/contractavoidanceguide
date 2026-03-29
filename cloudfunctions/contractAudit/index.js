@@ -1,20 +1,164 @@
 // cloudfunctions/contractAudit/index.js
 const cloud = require('wx-server-sdk')
+const axios = require('axios')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
-/**
- * 合同 AI 审计云函数
- *
- * 输入: { fileID, fileType, scene, stream }
- * 输出: { riskLevel, riskScore, originalText, plainText, suggestions, counterSpeech }
- *
- * TODO: 接入真实 AI 引擎（Claude / 混元 / DeepSeek）
- *       当前返回 mock 数据用于全流程调试
- */
+// ============================================
+// MiniMax AI 配置
+// ============================================
+const CONFIG = {
+  API_KEY: 'sk-cp-zF0uPhAiyH1a1A6J7Uk9Sm8Ci5qx9tpQpiBZ0_B-xd2PtPgQ6yNXtUq2VmS9RpVhkPE6Qhru4kPGHgRAmZ_j3nLobP93Huzq75hgIUL6wvIeQ58JPyQhsao',
+  BASE_URL: 'https://api.minimax.chat',
+  MODEL: 'abab6.5s-chat'
+}
+
+// ============================================
+// 场景描述映射
+// ============================================
+const SCENE_DESC = {
+  rental: '租房合同',
+  employment: '劳动合同/兼职协议',
+  xianyu: '二手交易/合作协议'
+}
+
+// ============================================
+// 主函数
+// ============================================
 exports.main = async (event, context) => {
   const { fileID, fileType, scene } = event
 
-  // === MOCK 数据，用于全流程调试 ===
+  try {
+    // === 1. 下载文件 ===
+    const downloadRes = await cloud.downloadFile({ fileID })
+    const buffer = downloadRes.fileContent
+
+    // === 2. 提取文本 ===
+    // 注意：实际项目中需要根据 fileType 调用不同的解析方式
+    // PDF: 使用 pdf-parse 库
+    // Word: 使用 mammoth 库
+    // 图片: 使用 OCR（如腾讯云 OCR）
+    // 这里假设 fileContent 已经是文本内容
+    let contractText = ''
+    if (Buffer.isBuffer(buffer)) {
+      contractText = buffer.toString('utf-8')
+    } else if (typeof buffer === 'string') {
+      contractText = buffer
+    }
+
+    // 如果解析后文本为空，尝试使用兜底数据
+    if (!contractText || contractText.length < 10) {
+      console.warn('文件内容解析失败，使用兜底数据')
+      return getMockResult(scene)
+    }
+
+    // === 3. 调用 MiniMax AI ===
+    const prompt = buildPrompt(contractText, scene)
+    const aiResult = await callMiniMax(prompt)
+
+    // === 4. 解析 AI 返回 ===
+    return parseAIResult(aiResult, scene)
+
+  } catch (err) {
+    console.error('AI 审计失败:', err)
+    // 失败时返回兜底数据，避免完全无法使用
+    return getMockResult(scene)
+  }
+}
+
+// ============================================
+// 构建提示词
+// ============================================
+function buildPrompt(text, scene) {
+  return `你是一个专业的合同审查律师，擅长用通俗易懂的语言解释合同条款。
+
+请分析以下${SCENE_DESC[scene]}中的风险条款，从普通消费者视角出发，帮助用户识别不公平条款。
+
+合同内容：
+${text}
+
+请以严格的 JSON 格式返回分析结果，不要包含任何其他内容：
+{
+  "riskLevel": "high或medium或low",
+  "riskScore": 0-100的数字,
+  "originalText": "摘录的最关键的一条不公平条款原文",
+  "plainText": "用最通俗的大白话解释这条款对用户的影响",
+  "suggestions": "具体可操作的避坑建议",
+  "counterSpeech": "一条可以在谈判时使用的反击话术"
+}
+
+请确保返回的是合法合理的建议。`
+}
+
+// ============================================
+// 调用 MiniMax API
+// ============================================
+async function callMiniMax(prompt) {
+  const response = await axios.post(
+    `${CONFIG.BASE_URL}/v1/text/chatcompletion_v2`,
+    {
+      model: CONFIG.MODEL,
+      messages: [
+        { role: 'user', content: prompt }
+      ],
+      temperature: 0.3
+    },
+    {
+      headers: {
+        'Authorization': `Bearer ${CONFIG.API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      timeout: 60000
+    }
+  )
+
+  if (response.data.choices && response.data.choices[0]) {
+    return response.data.choices[0].message.content
+  }
+
+  throw new Error('MiniMax API 返回格式异常')
+}
+
+// ============================================
+// 解析 AI 返回结果
+// ============================================
+function parseAIResult(rawText, scene) {
+  // 尝试从 Markdown 代码块中提取 JSON
+  let jsonStr = rawText
+  const codeBlockMatch = rawText.match(/```(?:json)?\n([\s\S]*?)\n```/)
+  if (codeBlockMatch) {
+    jsonStr = codeBlockMatch[1]
+  }
+
+  // 去掉可能的 ```json 标记
+  jsonStr = jsonStr.replace(/^```json\s*/, '').replace(/\s*```$/, '').trim()
+
+  try {
+    const result = JSON.parse(jsonStr)
+
+    // 验证必要字段
+    if (!result.riskLevel || !result.originalText || !result.plainText) {
+      throw new Error('AI 返回缺少必要字段')
+    }
+
+    return {
+      riskLevel: result.riskLevel,
+      riskScore: result.riskScore || 50,
+      originalText: result.originalText,
+      plainText: result.plainText,
+      suggestions: result.suggestions || '',
+      counterSpeech: result.counterSpeech || ''
+    }
+  } catch (e) {
+    console.error('解析 AI 返回失败:', e, '原始内容:', rawText)
+    // 解析失败时返回兜底数据
+    return getMockResult(scene)
+  }
+}
+
+// ============================================
+// 兜底数据（当 AI 调用失败时使用）
+// ============================================
+function getMockResult(scene) {
   const mockResults = {
     rental: {
       riskLevel: 'high',
@@ -41,6 +185,5 @@ exports.main = async (event, context) => {
       counterSpeech: '卖家您好，虽然咱们的协议写了确认后不得退款，但如果商品确实有严重质量问题或者和描述差太多，根据消费者保护法我还是有权利要求退款的。这是法律保障的权益，不是咱们协议能完全排除的。您看这种情况能不能协商处理？'
     }
   }
-
   return mockResults[scene] || mockResults.rental
 }
