@@ -1,0 +1,11 @@
+/* miniprogram/pages/report/report.wxss */
+.container {
+  padding: 32rpx 32rpx 120rpx;
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: #f5f5f5;
+}
+
+.cards-section {
+  margin-top: 24rpx;
+}

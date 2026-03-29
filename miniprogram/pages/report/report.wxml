@@ -1,0 +1,27 @@
+<!-- miniprogram/pages/report/report.wxml -->
+<view class="container">
+  <!-- 顶部风险评级 -->
+  <risk-badge level="{{result.riskLevel}}" />
+
+  <!-- 三个解读卡片 -->
+  <view class="cards-section">
+    <analysis-card
+      icon="📄"
+      title="原文对照"
+      content="{{result.originalText}}"
+    />
+    <analysis-card
+      icon="💬"
+      title="大白话翻译"
+      content="{{result.plainText}}"
+    />
+    <analysis-card
+      icon="⚠️"
+      title="避坑建议"
+      content="{{result.suggestions}}"
+    />
+  </view>
+
+  <!-- 底部反击话术 -->
+  <copy-button text="{{result.counterSpeech}}" />
+</view>
