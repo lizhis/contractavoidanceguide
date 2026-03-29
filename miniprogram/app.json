@@ -1,0 +1,10 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/upload/upload",
+    "pages/report/report"
+  ],
+  "requiredBackgroundModes": [],
+  "cloud": true,
+  "permission": {}
+}
