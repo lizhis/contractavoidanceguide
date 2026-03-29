@@ -10,7 +10,7 @@ Component({
   },
 
   data: {
-    config: {}
+    config: RISK_LEVELS.medium  // initialize with default, avoids observer timing issue
   },
 
   observers: {

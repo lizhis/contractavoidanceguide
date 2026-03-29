@@ -15,6 +15,9 @@ Component({
         success: () => {
           this.setData({ copied: true })
           setTimeout(() => this.setData({ copied: false }), 2000)
+        },
+        fail: () => {
+          wx.showToast({ title: '复制失败', icon: 'none' })
         }
       })
     }
