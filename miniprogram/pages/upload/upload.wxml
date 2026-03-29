@@ -1,0 +1,47 @@
+<!-- miniprogram/pages/upload/upload.wxml -->
+<view class="container">
+  <!-- 顶部场景信息 -->
+  <view class="scene-header">
+    <text class="scene-icon">{{sceneInfo.icon}}</text>
+    <view class="scene-text">
+      <text class="scene-label">{{sceneInfo.label}}</text>
+      <text class="scene-desc">{{sceneInfo.desc}}</text>
+    </view>
+  </view>
+
+  <!-- 上传区域 -->
+  <view class="upload-area" bindtap="onUploadTap">
+    <view class="upload-box {{hasFile ? 'has-file' : ''}}">
+      <text class="upload-icon">{{hasFile ? '✓' : '↑'}}</text>
+      <text class="upload-text">{{uploadTip}}</text>
+    </view>
+  </view>
+
+  <!-- 上传方式按钮组 -->
+  <view class="upload-actions">
+    <button
+      class="btn {{uploadType === 'message' ? 'active' : ''}}"
+      bindtap="onChooseFromMessage"
+    >📎 从聊天选择</button>
+    <button
+      class="btn {{uploadType === 'media' ? 'active' : ''}}"
+      bindtap="onChooseFromMedia"
+    >📷 拍照/相册</button>
+  </view>
+
+  <!-- 提交按钮 -->
+  <button
+    class="submit-btn"
+    bindtap="onSubmit"
+    disabled="{{!hasFile || loading}}"
+  >
+    {{loading ? '分析中...' : '开始 AI 审计'}}
+  </button>
+
+  <!-- Loading 遮罩 -->
+  <view class="loading-mask" wx:if="{{loading}}">
+    <view class="loading-box">
+      <text class="loading-text">AI 正在分析合同，请稍候...</text>
+    </view>
+  </view>
+</view>
