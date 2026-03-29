@@ -1,0 +1,31 @@
+<!-- miniprogram/pages/index/index.wxml -->
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="header">
+    <text class="title">合同避坑指南</text>
+    <text class="subtitle">AI 帮你看懂合同里的那些"坑"</text>
+  </view>
+
+  <!-- 功能入口卡片 -->
+  <view class="card-list">
+    <view
+      class="card"
+      wx:for="{{sceneList}}"
+      wx:key="key"
+      bindtap="onCardTap"
+      data-scene="{{item.key}}"
+    >
+      <text class="card-icon">{{item.icon}}</text>
+      <view class="card-content">
+        <text class="card-title">{{item.label}}</text>
+        <text class="card-desc">{{item.desc}}</text>
+      </view>
+      <text class="card-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 底部说明 -->
+  <view class="footer">
+    <text class="footer-text">上传合同，AI 将为您深度解读</text>
+  </view>
+</view>
