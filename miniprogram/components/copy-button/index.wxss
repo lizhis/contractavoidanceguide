@@ -1,0 +1,52 @@
+/* miniprogram/components/copy-button/index.wxss */
+.copy-section {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 32rpx;
+  margin-top: 24rpx;
+}
+
+.copy-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.copy-icon {
+  font-size: 36rpx;
+  margin-right: 12rpx;
+}
+
+.copy-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.copy-body {
+  background: #f9f9f9;
+  border-radius: 8rpx;
+  padding: 24rpx;
+  margin-bottom: 24rpx;
+}
+
+.copy-text {
+  font-size: 28rpx;
+  color: #333;
+  line-height: 1.7;
+}
+
+.copy-btn {
+  height: 88rpx;
+  line-height: 88rpx;
+  background: linear-gradient(135deg, #52C41A, #389E0D);
+  color: #fff;
+  font-size: 30rpx;
+  font-weight: 600;
+  border-radius: 44rpx;
+  border: none;
+}
+
+.copy-btn[disabled] {
+  background: #ccc;
+}

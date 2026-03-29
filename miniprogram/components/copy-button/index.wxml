@@ -1,0 +1,13 @@
+<!-- miniprogram/components/copy-button/index.wxml -->
+<view class="copy-section">
+  <view class="copy-header">
+    <text class="copy-icon">🗣️</text>
+    <text class="copy-title">反击话术</text>
+  </view>
+  <view class="copy-body">
+    <text class="copy-text">{{text}}</text>
+  </view>
+  <button class="copy-btn" bindtap="onCopy" data-text="{{text}}">
+    {{copied ? '已复制 ✓' : '复制话术'}}
+  </button>
+</view>
