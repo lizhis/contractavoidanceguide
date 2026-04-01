@@ -121,3 +121,13 @@
   border-radius: 44rpx;
   border: none;
 }
+
+/* 合规声明 */
+.disclaimer {
+  position: fixed;
+  bottom: 24rpx;
+  right: 24rpx;
+  font-size: 22rpx;
+  color: #999;
+  text-align: right;
+}
