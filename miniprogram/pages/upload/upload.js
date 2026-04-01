@@ -96,14 +96,38 @@ Page({
         })
       })
       .then(result => {
-        // 3. 跳转到报告页，传递结果
-        wx.navigateTo({
-          url: `/pages/report/report?result=${encodeURIComponent(JSON.stringify(result))}`
+        console.log('审核成功，准备跳转报告页')
+        // 3. 跳转到报告页，传递结果（通过 Storage 避免 URL 长度限制）
+        wx.setStorage({
+          key: 'auditResult',
+          data: result,
+          success: () => {
+            console.log('setStorage 成功，准备 navigateTo')
+            wx.navigateTo({
+              url: '/pages/report/report',
+              success: () => console.log('navigateTo 成功'),
+              fail: (err) => console.error('navigateTo 失败:', err)
+            })
+          },
+          fail: (err) => {
+            console.error('setStorage 失败:', err)
+            wx.showToast({ title: '页面跳转失败', icon: 'none' })
+          }
         })
       })
       .catch(err => {
         console.error('审核失败', err)
-        wx.showToast({ title: '审核失败，请重试', icon: 'none' })
+        if (err.error && err.errorType) {
+          wx.hideLoading()
+          wx.showModal({
+            title: '内容包含敏感信息',
+            content: err.errorMessage + '\n\n建议：' + err.suggestion,
+            showCancel: false,
+            confirmText: '我知道了'
+          })
+        } else {
+          wx.showToast({ title: '审核失败，请重试', icon: 'none' })
+        }
         this.setData({ loading: false })
       })
   }
