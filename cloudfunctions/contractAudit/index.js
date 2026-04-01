@@ -124,6 +124,9 @@ exports.main = async (event, context) => {
       return err
     }
 
+    // 追加合规声明
+    result.disclaimer = '以上为 AI 语义分析，不构成法律建议。'
+
     return result
 
   } catch (err) {
@@ -237,9 +240,7 @@ ${text}
 【最重要】originalText必须是合同中**逐字原样摘录**的条款，一个字都不许改，不许概括，不许推理。如果合同里没有明显霸王条款，写"未发现明显不公平条款"。
 
 返回格式：
-{"riskLevel":"high或medium或low","riskScore":0-100数字,"originalText":"必须是合同原文（逐字摘录，不许编造）","plainText":"【大白话解读】犀利幽默地说这条款对用户有什么坑","suggestions":"【避坑建议】具体可操作的建议","counterSpeech":"【反击话术】谈判时怎么怼回去"}
-
-【以上为 AI 语义分析，不构成法律建议。】`
+{"riskLevel":"high或medium或low","riskScore":0-100数字,"originalText":"必须是合同原文（逐字摘录，不许编造）","plainText":"【大白话解读】犀利幽默地说这条款对用户有什么坑","suggestions":"【避坑建议】具体可操作的建议","counterSpeech":"【反击话术】谈判时怎么怼回去"}`
 }
 
 // ============================================
