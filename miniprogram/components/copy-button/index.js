@@ -1,4 +1,3 @@
-// miniprogram/components/copy-button/index.js
 Component({
   properties: {
     text: { type: String, value: '' }

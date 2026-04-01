@@ -1,4 +1,3 @@
-/* miniprogram/components/copy-button/index.wxss */
 .copy-section {
   background: #fff;
   border-radius: 16rpx;

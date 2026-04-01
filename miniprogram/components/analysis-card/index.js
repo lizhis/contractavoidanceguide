@@ -1,4 +1,3 @@
-// miniprogram/components/analysis-card/index.js
 Component({
   properties: {
     icon: { type: String, value: '📄' },

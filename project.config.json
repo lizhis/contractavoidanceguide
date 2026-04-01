@@ -22,7 +22,13 @@
   },
   "appid": "wx35a573f8b946634a",
   "editorSetting": {},
-
   "cloudfunctionRoot": "cloudfunctions/",
-  "miniprogramRoot": "miniprogram/"
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionTemplateRoot": "cloudfunctionTemplate/",
+  "cloudfunctions": [
+    {
+      "name": "contractAudit",
+      "timeout": 60
+    }
+  ]
 }

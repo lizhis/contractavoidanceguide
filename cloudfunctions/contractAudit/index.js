@@ -1,7 +1,7 @@
 // cloudfunctions/contractAudit/index.js
 const cloud = require('wx-server-sdk')
 const axios = require('axios')
-const { checkImageSecurity, checkTextSecurity, createSecurityError } = require('./security')
+const { checkImageSecurity, checkTextSecurity } = require('./security')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 // ============================================

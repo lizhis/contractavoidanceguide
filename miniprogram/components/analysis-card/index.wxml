@@ -1,4 +1,3 @@
-<!-- miniprogram/components/analysis-card/index.wxml -->
 <view class="analysis-card">
   <view class="card-header">
     <text class="card-icon">{{icon}}</text>

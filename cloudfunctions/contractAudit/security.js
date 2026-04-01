@@ -60,8 +60,8 @@ async function checkImageSecurity(buffer, openid, appid) {
 /**
  * 文本安全检查
  * @param {string} text - 待检查文本
- * @param {number} openid - 用户 openid
- * @param {number} appid - 小程序 appid
+ * @param {string} openid - 用户 openid
+ * @param {string} appid - 小程序 appid
  * @returns {Promise<null>} 检查通过返回 null
  * @throws {Object} 检查不通过返回错误对象
  */

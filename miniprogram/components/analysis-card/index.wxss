@@ -1,4 +1,3 @@
-/* miniprogram/components/analysis-card/index.wxss */
 .analysis-card {
   background: #fff;
   border-radius: 12rpx;

@@ -1,27 +1,59 @@
 <!-- miniprogram/pages/report/report.wxml -->
 <view class="container">
   <!-- 顶部风险评级 -->
-  <risk-badge level="{{result.riskLevel}}" />
+  <view class="risk-badge" style="background: {{riskConfig.color}};">
+    <text class="risk-icon">{{riskIcon}}</text>
+    <text class="risk-label">{{riskConfig.label}}</text>
+    <text class="risk-hint">{{riskConfig.hint}}</text>
+  </view>
 
   <!-- 三个解读卡片 -->
   <view class="cards-section">
-    <analysis-card
-      icon="📄"
-      title="原文对照"
-      content="{{result.originalText}}"
-    />
-    <analysis-card
-      icon="💬"
-      title="大白话翻译"
-      content="{{result.plainText}}"
-    />
-    <analysis-card
-      icon="⚠️"
-      title="避坑建议"
-      content="{{result.suggestions}}"
-    />
+    <!-- 原文对照 -->
+    <view class="analysis-card">
+      <view class="card-header">
+        <text class="card-icon">📄</text>
+        <text class="card-title">原文对照</text>
+      </view>
+      <view class="card-body">
+        <text class="card-content">{{result.originalText}}</text>
+      </view>
+    </view>
+
+    <!-- 大白话翻译 -->
+    <view class="analysis-card">
+      <view class="card-header">
+        <text class="card-icon">💬</text>
+        <text class="card-title">大白话翻译</text>
+      </view>
+      <view class="card-body">
+        <text class="card-content">{{result.plainText}}</text>
+      </view>
+    </view>
+
+    <!-- 避坑建议 -->
+    <view class="analysis-card">
+      <view class="card-header">
+        <text class="card-icon">⚠️</text>
+        <text class="card-title">避坑建议</text>
+      </view>
+      <view class="card-body">
+        <text class="card-content">{{result.suggestions}}</text>
+      </view>
+    </view>
   </view>
 
   <!-- 底部反击话术 -->
-  <copy-button text="{{result.counterSpeech}}" />
+  <view class="copy-section">
+    <view class="copy-header">
+      <text class="copy-icon">🗣️</text>
+      <text class="copy-title">反击话术</text>
+    </view>
+    <view class="copy-body">
+      <text class="copy-text">{{result.counterSpeech}}</text>
+    </view>
+    <button class="copy-btn" bindtap="onCopy">
+      {{copied ? '已复制 ✓' : '复制话术'}}
+    </button>
+  </view>
 </view>

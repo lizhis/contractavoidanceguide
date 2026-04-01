@@ -1,4 +1,3 @@
-<!-- miniprogram/components/risk-badge/index.wxml -->
 <view class="risk-badge" style="background: {{config.color}};">
   <text class="risk-icon">{{level === 'high' ? '⚠️' : level === 'medium' ? '⚡' : '✅'}}</text>
   <text class="risk-label">{{config.label}}</text>

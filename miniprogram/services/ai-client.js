@@ -22,10 +22,16 @@ function requestContractAudit({ fileID, fileType, scene, stream = false }) {
       stream
     }
   }).then(res => {
-    if (res.errMsg) {
+    console.log('wx.cloud.callFunction 返回:', JSON.stringify(res))
+    // cloud.callFunction 成功时 errMsg = "cloud.callFunction:ok"
+    // 只有包含 "fail" 才是真正的错误
+    if (res.errMsg && res.errMsg.includes('fail')) {
       throw new Error(res.errMsg)
     }
     return res.result
+  }).catch(err => {
+    console.error('ai-client 错误:', err)
+    throw err
   })
 }
 

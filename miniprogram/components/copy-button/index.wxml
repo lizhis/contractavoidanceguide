@@ -1,4 +1,3 @@
-<!-- miniprogram/components/copy-button/index.wxml -->
 <view class="copy-section">
   <view class="copy-header">
     <text class="copy-icon">🗣️</text>

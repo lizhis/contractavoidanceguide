@@ -1,4 +1,3 @@
-/* miniprogram/components/risk-badge/index.wxss */
 .risk-badge {
   display: flex;
   flex-direction: column;
