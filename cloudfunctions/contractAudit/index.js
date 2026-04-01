@@ -1,15 +1,16 @@
 // cloudfunctions/contractAudit/index.js
 const cloud = require('wx-server-sdk')
 const axios = require('axios')
+const { checkImageSecurity, checkTextSecurity, createSecurityError } = require('./security')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 // ============================================
 // MiniMax AI 配置
 // ============================================
 const CONFIG = {
-  API_KEY: 'sk-cp-zF0uPhAiyH1a1A6J7Uk9Sm8Ci5qx9tpQpiBZ0_B-xd2PtPgQ6yNXtUq2VmS9RpVhkPE6Qhru4kPGHgRAmZ_j3nLobP93Huzq75hgIUL6wvIeQ58JPyQhsao',
-  BASE_URL: 'https://api.minimax.chat',
-  MODEL: 'abab6.5s-chat'
+  API_KEY: 'sk-api-AUkqaKquNi6ZZqL7tUuQtrgV5nQXKsjKKcw3FEGu2lWTEVHzHHLtWelmlosuvP1ezfn9cmxwcfokvHsjh9KVw4Rdv-tm2fMzU0wGG7DKAwqfxxQjC6YeZhg',
+  BASE_URL: 'https://api.minimaxi.com',
+  MODEL: 'M2-her'
 }
 
 // ============================================
@@ -27,66 +28,215 @@ const SCENE_DESC = {
 exports.main = async (event, context) => {
   const { fileID, fileType, scene } = event
 
+  console.log('=== contractAudit 被调用 ===')
+  console.log('fileID:', fileID)
+  console.log('fileType:', fileType)
+  console.log('scene:', scene)
+
   try {
     // === 1. 下载文件 ===
+    console.log('开始下载文件...')
     const downloadRes = await cloud.downloadFile({ fileID })
     const buffer = downloadRes.fileContent
+    console.log('文件下载完成，大小:', buffer ? buffer.length : 0, 'bytes')
 
-    // === 2. 提取文本 ===
-    // 注意：实际项目中需要根据 fileType 调用不同的解析方式
-    // PDF: 使用 pdf-parse 库
-    // Word: 使用 mammoth 库
-    // 图片: 使用 OCR（如腾讯云 OCR）
-    // 这里假设 fileContent 已经是文本内容
-    let contractText = ''
-    if (Buffer.isBuffer(buffer)) {
-      contractText = buffer.toString('utf-8')
-    } else if (typeof buffer === 'string') {
-      contractText = buffer
+    if (!buffer || buffer.length === 0) {
+      throw new Error('文件内容为空')
     }
 
-    // 如果解析后文本为空，尝试使用兜底数据
-    if (!contractText || contractText.length < 10) {
-      console.warn('文件内容解析失败，使用兜底数据')
+    // === 2. 解析文本 ===
+    let contractText = ''
+
+    if (fileType === 'image') {
+      console.log('执行图片安全检查...')
+      try {
+        await checkImageSecurity(buffer, event.userInfo.openId, event.mpAppId)
+        console.log('图片安全检查通过')
+      } catch (err) {
+        console.error('图片安全检查未通过:', err)
+        return err
+      }
+      contractText = ''
+    } else if (fileType === 'pdf') {
+      console.log('解析 PDF 文件...')
+      contractText = parsePDF(buffer)
+      console.log('PDF 解析完成，文字长度:', contractText.length)
+
+      if (contractText && contractText.length > 0) {
+        try {
+          await checkTextSecurity(contractText, event.userInfo.openId, event.mpAppId)
+          console.log('PDF 文本安全检查通过')
+        } catch (err) {
+          console.error('PDF 文本安全检查未通过:', err)
+          return err
+        }
+      }
+    } else if (fileType === 'word') {
+      console.log('解析 Word 文件...')
+      contractText = await parseWord(buffer)
+      console.log('Word 解析完成，文字长度:', contractText.length)
+
+      if (contractText && contractText.length > 0) {
+        try {
+          await checkTextSecurity(contractText, event.userInfo.openId, event.mpAppId)
+          console.log('Word 文本安全检查通过')
+        } catch (err) {
+          console.error('Word 文本安全检查未通过:', err)
+          return err
+        }
+      }
+    } else {
+      contractText = buffer.toString('utf-8')
+    }
+
+    // 过滤掉无意义字符
+    contractText = contractText.replace(/\x00/g, '').trim()
+
+    if (!contractText || contractText.length < 20) {
+      console.warn('解析后文本太短，使用兜底数据')
       return getMockResult(scene)
     }
 
+    // 截取前 4000 字符（减少处理时间）
+    if (contractText.length > 4000) {
+      contractText = contractText.substring(0, 4000)
+      console.log('文本过长，截取至 4000 字符')
+    }
+
     // === 3. 调用 MiniMax AI ===
+    console.log('调用 MiniMax AI 分析...')
     const prompt = buildPrompt(contractText, scene)
     const aiResult = await callMiniMax(prompt)
+    console.log('MiniMax 返回成功')
 
     // === 4. 解析 AI 返回 ===
-    return parseAIResult(aiResult, scene)
+    const result = parseAIResult(aiResult, scene)
+    console.log('AI 分析完成，风险等级:', result.riskLevel)
+
+    // === 5. AI 结果安全检查 ===
+    console.log('执行 AI 结果安全检查...')
+    const resultText = JSON.stringify(result)
+    try {
+      await checkTextSecurity(resultText, event.userInfo.openId, event.mpAppId)
+      console.log('AI 结果安全检查通过')
+    } catch (err) {
+      console.error('AI 结果安全检查未通过:', err)
+      return err
+    }
+
+    return result
 
   } catch (err) {
-    console.error('AI 审计失败:', err)
-    // 失败时返回兜底数据，避免完全无法使用
+    console.error('AI 审计失败:', err.message || err)
+    if (err.error && err.errorType) {
+      return err
+    }
     return getMockResult(scene)
   }
+}
+
+// ============================================
+// PDF 解析（纯正则，轻量快速）
+// ============================================
+function parsePDF(buffer) {
+  const textParts = []
+
+  // 方法1: 匹配括号文本 (text)
+  const str = buffer.toString('binary')
+  const regex1 = /\(([^\)\\]{2,200})\)/g
+  let match
+  while ((match = regex1.exec(str)) !== null) {
+    const text = match[1]
+    if (text.length > 1 && /[\u4e00-\u9fa5a-zA-Z]/.test(text)) {
+      textParts.push(text)
+    }
+  }
+
+  // 方法2: 匹配十六进制文本 <XXXX>
+  const regex2 = /<([0-9A-Fa-f]{4,})>/g
+  while ((match = regex2.exec(str)) !== null) {
+    try {
+      const hex = match[1]
+      if (hex.length >= 4) {
+        let text = ''
+        for (let i = 0; i < hex.length; i += 4) {
+          const code = parseInt(hex.substr(i, 4), 16)
+          if (code > 31 && code < 127 || code > 127) {
+            text += String.fromCharCode(code)
+          }
+        }
+        if (text.length > 1 && /[\u4e00-\u9fa5a-zA-Z]/.test(text)) {
+          textParts.push(text)
+        }
+      }
+    } catch (e) {}
+  }
+
+  return textParts.join(' ')
+}
+
+// ============================================
+// Word 文档解析（纯 Node.js，docx 本质是 zip）
+// ============================================
+async function parseWord(buffer) {
+  try {
+    const AdmZip = require('adm-zip')
+    const zip = new AdmZip(buffer)
+    const zipEntries = zip.getEntries()
+
+    let text = ''
+    for (const entry of zipEntries) {
+      if (entry.entryName === 'word/document.xml') {
+        const xmlContent = entry.getData().toString('utf8')
+        text += extractTextFromDocXml(xmlContent)
+        break
+      }
+    }
+
+    if (!text) {
+      throw new Error('未找到文档内容')
+    }
+
+    return text
+  } catch (err) {
+    console.error('Word 解析失败:', err.message)
+    throw err
+  }
+}
+
+// 从 docx 的 XML 中提取文本
+function extractTextFromDocXml(xml) {
+  const textParts = []
+  // 匹配 <w:t> 标签中的文本内容
+  const regex = /<w:t[^>]*>([^<]*)<\/w:t>/g
+  let match
+  while ((match = regex.exec(xml)) !== null) {
+    if (match[1].trim()) {
+      textParts.push(match[1].trim())
+    }
+  }
+  return textParts.join(' ')
 }
 
 // ============================================
 // 构建提示词
 // ============================================
 function buildPrompt(text, scene) {
-  return `你是一个专业的合同审查律师，擅长用通俗易懂的语言解释合同条款。
+  return `你是一个专业的合同审查律师，擅长用通俗易懂的语言解释合同条款，帮助普通消费者识别合同中的不公平条款。
 
-请分析以下${SCENE_DESC[scene]}中的风险条款，从普通消费者视角出发，帮助用户识别不公平条款。
+请分析以下${SCENE_DESC[scene]}中的风险条款，从普通消费者视角出发。
 
 合同内容：
 ${text}
 
-请以严格的 JSON 格式返回分析结果，不要包含任何其他内容：
-{
-  "riskLevel": "high或medium或low",
-  "riskScore": 0-100的数字,
-  "originalText": "摘录的最关键的一条不公平条款原文",
-  "plainText": "用最通俗的大白话解释这条款对用户的影响",
-  "suggestions": "具体可操作的避坑建议",
-  "counterSpeech": "一条可以在谈判时使用的反击话术"
-}
+【重要】你必须且只能返回以下 JSON 格式，不要返回任何其他内容：
+{"riskLevel":"high或medium或low","riskScore":0到100的数字,"originalText":"摘录的最关键的一条不公平条款原文（如果合同本身较公平，写'未发现明显不公平条款'）","plainText":"用最通俗的大白话解释这条款对用户的影响","suggestions":"具体可操作的避坑建议","counterSpeech":"一条可以在谈判时使用的反击话术"}
 
-请确保返回的是合法合理的建议。`
+【强制要求】
+1. 返回必须是合法的 JSON 格式，用双引号包裹字符串
+2. riskLevel 只能是 high、medium 或 low 三个值之一
+3. riskScore 是 0-100 的数字
+4. 不要返回任何 JSON 以外的内容，不要解释，不要有 markdown 代码块`
 }
 
 // ============================================
@@ -97,22 +247,38 @@ async function callMiniMax(prompt) {
     `${CONFIG.BASE_URL}/v1/text/chatcompletion_v2`,
     {
       model: CONFIG.MODEL,
+      max_completion_tokens: 2048,
+      temperature: 0.3,
       messages: [
-        { role: 'user', content: prompt }
-      ],
-      temperature: 0.3
+        {
+          role: 'system',
+          content: '你是一个专业的合同审查律师，擅长用通俗易懂的语言解释合同条款，帮助普通消费者识别合同中的不公平条款。'
+        },
+        {
+          role: 'user',
+          content: prompt
+        }
+      ]
     },
     {
       headers: {
         'Authorization': `Bearer ${CONFIG.API_KEY}`,
         'Content-Type': 'application/json'
       },
-      timeout: 60000
+      timeout: 30000
     }
   )
 
-  if (response.data.choices && response.data.choices[0]) {
+  console.log('MiniMax 响应状态:', response.status)
+  console.log('MiniMax 响应数据:', JSON.stringify(response.data).substring(0, 500))
+
+  if (response.data.choices && response.data.choices[0] && response.data.choices[0].message) {
     return response.data.choices[0].message.content
+  }
+
+  // 如果有错误信息
+  if (response.data.base_resp && response.data.base_resp.status_code !== 0) {
+    throw new Error('MiniMax API 错误: ' + response.data.base_resp.status_msg)
   }
 
   throw new Error('MiniMax API 返回格式异常')
@@ -122,41 +288,83 @@ async function callMiniMax(prompt) {
 // 解析 AI 返回结果
 // ============================================
 function parseAIResult(rawText, scene) {
-  // 尝试从 Markdown 代码块中提取 JSON
-  let jsonStr = rawText
-  const codeBlockMatch = rawText.match(/```(?:json)?\n([\s\S]*?)\n```/)
+  let jsonStr = rawText.trim()
+
+  // 提取 code block 中的 JSON
+  const codeBlockMatch = rawText.match(/```(?:json)?\n?([\s\S]*?)\n?```/)
   if (codeBlockMatch) {
-    jsonStr = codeBlockMatch[1]
+    jsonStr = codeBlockMatch[1].trim()
   }
 
-  // 去掉可能的 ```json 标记
+  // 移除可能的 ```json 前缀
   jsonStr = jsonStr.replace(/^```json\s*/, '').replace(/\s*```$/, '').trim()
 
+  // 方法1: 直接解析
   try {
     const result = JSON.parse(jsonStr)
-
-    // 验证必要字段
-    if (!result.riskLevel || !result.originalText || !result.plainText) {
-      throw new Error('AI 返回缺少必要字段')
-    }
-
-    return {
-      riskLevel: result.riskLevel,
-      riskScore: result.riskScore || 50,
-      originalText: result.originalText,
-      plainText: result.plainText,
-      suggestions: result.suggestions || '',
-      counterSpeech: result.counterSpeech || ''
+    if (result.riskLevel && result.originalText) {
+      return normalizeResult(result)
     }
   } catch (e) {
-    console.error('解析 AI 返回失败:', e, '原始内容:', rawText)
-    // 解析失败时返回兜底数据
-    return getMockResult(scene)
+    console.log('JSON 直接解析失败，尝试正则提取...')
+  }
+
+  // 方法2: 用正则提取各字段
+  const extracted = extractFieldsByRegex(jsonStr)
+  if (extracted.riskLevel && extracted.originalText) {
+    console.log('正则提取成功')
+    return normalizeResult(extracted)
+  }
+
+  console.error('解析 AI 返回失败')
+  throw new Error('AI 返回格式解析失败')
+}
+
+// 归一化结果
+function normalizeResult(result) {
+  return {
+    riskLevel: result.riskLevel || 'medium',
+    riskScore: parseInt(result.riskScore) || 50,
+    originalText: result.originalText || '',
+    plainText: result.plainText || '',
+    suggestions: result.suggestions || '',
+    counterSpeech: result.counterSpeech || ''
   }
 }
 
+// 用正则从文本中提取字段
+function extractFieldsByRegex(str) {
+  const result = {}
+
+  // 提取 riskLevel
+  const riskLevelMatch = str.match(/"riskLevel"\s*:\s*"([^"]+)"/)
+  if (riskLevelMatch) result.riskLevel = riskLevelMatch[1]
+
+  // 提取 riskScore
+  const riskScoreMatch = str.match(/"riskScore"\s*:\s*(\d+)/)
+  if (riskScoreMatch) result.riskScore = parseInt(riskScoreMatch[1])
+
+  // 提取 originalText（值可能包含换行和特殊字符）
+  const originalTextMatch = str.match(/"originalText"\s*:\s*"((?:[^"\\]|\\.)*)"/)
+  if (originalTextMatch) result.originalText = originalTextMatch[1]
+
+  // 提取 plainText
+  const plainTextMatch = str.match(/"plainText"\s*:\s*"((?:[^"\\]|\\.)*)"/)
+  if (plainTextMatch) result.plainText = plainTextMatch[1]
+
+  // 提取 suggestions
+  const suggestionsMatch = str.match(/"suggestions"\s*:\s*"((?:[^"\\]|\\.)*)"/)
+  if (suggestionsMatch) result.suggestions = suggestionsMatch[1]
+
+  // 提取 counterSpeech
+  const counterSpeechMatch = str.match(/"counterSpeech"\s*:\s*"((?:[^"\\]|\\.)*)"/)
+  if (counterSpeechMatch) result.counterSpeech = counterSpeechMatch[1]
+
+  return result
+}
+
 // ============================================
-// 兜底数据（当 AI 调用失败时使用）
+// 兜底数据
 // ============================================
 function getMockResult(scene) {
   const mockResults = {
