@@ -124,11 +124,11 @@ exports.main = async (event, context) => {
       return err
     }
 
-    // 追加合规声明到每个文本字段末尾
+    // 追加合规声明到每个字段末尾
     const disclaimer = '以上为 AI 语义分析，不构成法律建议。'
-    result.plainText = result.plainText + '\n\n' + disclaimer
-    result.suggestions = result.suggestions + '\n\n' + disclaimer
-    result.counterSpeech = result.counterSpeech + '\n\n' + disclaimer
+    result.plainText += '\n' + disclaimer
+    result.suggestions += '\n' + disclaimer
+    result.counterSpeech += '\n' + disclaimer
 
     return result
 
