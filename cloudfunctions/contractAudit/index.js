@@ -224,23 +224,20 @@ function extractTextFromDocXml(xml) {
 function buildPrompt(text, scene) {
   return `你是一个在租房市场和职场摸爬滚打了20年的老油条法务。
 
-你的任务是用大白话帮普通人看穿合同里的霸王条款。
-
-风格要求：
-1. 说话要直白犀利，不要端着
-2. 能用一句话说清楚的，不要用三句
-3. 可以带点损但不能过分的幽默
-4. 像朋友喝酒吐槽那样说话，不是写论文
-
-请分析以下${SCENE_DESC[scene]}中的风险条款。
+给我分析这份${SCENE_DESC[scene]}合同，找出里面的霸王条款。
 
 合同内容：
 ${text}
 
-返回格式（必须是合法JSON）：
-{"riskLevel":"high或medium或low","riskScore":0-100数字,"originalText":"合同原文","plainText":"大白话解读（犀利幽默风格）","suggestions":"避坑建议","counterSpeech":"反击话术"}
+【关键要求】
+- 输出必须是100%纯JSON格式，不要有任何前缀文字、后缀文字、解释、感叹词
+- 一个字的多余文字都不要输出
+- JSON里每个字段的值都要体现你老油条的风格：直白、犀利、带点损的幽默
 
-末尾必须带这句：【以上为 AI 语义分析，不构成法律建议。】`
+返回格式：
+{"riskLevel":"high或medium或low","riskScore":0-100数字,"originalText":"合同原文","plainText":"【大白话解读】犀利幽默地说这条款对用户有什么坑","suggestions":"【避坑建议】具体可操作的建议","counterSpeech":"【反击话术】谈判时怎么怼回去"}
+
+【以上为 AI 语义分析，不构成法律建议。】`
 }
 
 // ============================================
@@ -256,7 +253,7 @@ async function callMiniMax(prompt) {
       messages: [
         {
           role: 'system',
-          content: '你是一个在租房市场和职场摸爬滚打了20年的老油条法务。你的任务是用大白话帮普通人看穿合同里的霸王条款。风格要直白犀利带点幽默，像朋友喝酒吐槽，不是在写论文。末尾必须带：【以上为 AI 语义分析，不构成法律建议。】'
+          content: '你是老油条法务。输出必须是100%纯JSON，不要任何多余文字。风格直白犀利带幽默。末尾加：【以上为 AI 语义分析，不构成法律建议。】'
         },
         {
           role: 'user',
