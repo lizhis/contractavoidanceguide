@@ -124,12 +124,6 @@ exports.main = async (event, context) => {
       return err
     }
 
-    // 追加合规声明到每个字段末尾
-    const disclaimer = '以上为 AI 语义分析，不构成法律建议。'
-    result.plainText += '\n' + disclaimer
-    result.suggestions += '\n' + disclaimer
-    result.counterSpeech += '\n' + disclaimer
-
     return result
 
   } catch (err) {
@@ -239,11 +233,14 @@ ${text}
 - 输出必须是100%纯JSON格式，不要有任何前缀文字、后缀文字、解释、感叹词
 - 一个字的多余文字都不要输出
 - JSON里每个字段的值都要体现你老油条的风格：直白、犀利、带点损的幽默
+- **重要**：【反击话术】里不要用引号，如果要引用别人说的话，用「」或者直接描述
 
 【最重要】originalText必须是合同中**逐字原样摘录**的条款，一个字都不许改，不许概括，不许推理。如果合同里没有明显霸王条款，写"未发现明显不公平条款"。
 
 返回格式：
-{"riskLevel":"high或medium或low","riskScore":0-100数字,"originalText":"必须是合同原文（逐字摘录，不许编造）","plainText":"【大白话解读】犀利幽默地说这条款对用户有什么坑","suggestions":"【避坑建议】具体可操作的建议","counterSpeech":"【反击话术】谈判时怎么怼回去"}`
+{"riskLevel":"high或medium或low","riskScore":0-100数字,"originalText":"必须是合同原文（逐字摘录，不许编造）","plainText":"【大白话解读】犀利幽默地说这条款对用户有什么坑","suggestions":"【避坑建议】具体可操作的建议","counterSpeech":"【反击话术】谈判时怎么怼回去（不要用引号）"}
+
+【以上为 AI 语义分析，不构成法律建议。】`
 }
 
 // ============================================
