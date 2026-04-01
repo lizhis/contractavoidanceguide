@@ -234,8 +234,10 @@ ${text}
 - 一个字的多余文字都不要输出
 - JSON里每个字段的值都要体现你老油条的风格：直白、犀利、带点损的幽默
 
+【最重要】originalText必须是合同中**逐字原样摘录**的条款，一个字都不许改，不许概括，不许推理。如果合同里没有明显霸王条款，写"未发现明显不公平条款"。
+
 返回格式：
-{"riskLevel":"high或medium或low","riskScore":0-100数字,"originalText":"合同原文","plainText":"【大白话解读】犀利幽默地说这条款对用户有什么坑","suggestions":"【避坑建议】具体可操作的建议","counterSpeech":"【反击话术】谈判时怎么怼回去"}
+{"riskLevel":"high或medium或low","riskScore":0-100数字,"originalText":"必须是合同原文（逐字摘录，不许编造）","plainText":"【大白话解读】犀利幽默地说这条款对用户有什么坑","suggestions":"【避坑建议】具体可操作的建议","counterSpeech":"【反击话术】谈判时怎么怼回去"}
 
 【以上为 AI 语义分析，不构成法律建议。】`
 }
