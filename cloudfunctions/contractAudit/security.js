@@ -16,21 +16,33 @@ const ERROR_CODE_MAP = {
 
 /**
  * 图片安全检查
- * @param {Buffer} buffer - 文件 buffer
+ * @param {string} fileID - 云存储文件 ID
  * @param {string} openid - 用户 openid
  * @param {string} appid - 小程序 appid
  * @returns {Promise<null>} 检查通过返回 null
  * @throws {Object} 检查不通过返回错误对象
  */
-async function checkImageSecurity(buffer, openid, appid) {
+async function checkImageSecurity(fileID, openid, appid) {
   console.log('开始图片安全检查...')
 
   try {
+    // 1. 获取图片临时访问 URL
+    const { fileList } = await cloud.getTempFileURL({
+      fileList: [fileID]
+    })
+    const imgUrl = fileList[0].tempFileURL
+    console.log('获取图片 URL:', imgUrl)
+
+    if (!imgUrl) {
+      throw new Error('获取图片临时URL失败')
+    }
+
+    // 2. 调用图片安全检查 API
     const result = await cloud.openapi.security.mediaCheckAsync({
-      openid,
-      appid,
-      version: 1,
-      buffer
+      imgUrl: imgUrl,
+      openid: openid,
+      appid: appid,
+      version: 1
     })
 
     console.log('mediaCheckAsync 返回:', JSON.stringify(result))

@@ -51,7 +51,7 @@ exports.main = async (event, context) => {
     if (fileType === 'image') {
       console.log('执行图片安全检查...')
       try {
-        await checkImageSecurity(buffer, event.userInfo.openId, event.mpAppId)
+        await checkImageSecurity(fileID, event.userInfo.openId, event.mpAppId)
         console.log('图片安全检查通过')
       } catch (err) {
         console.error('图片安全检查未通过:', err)
