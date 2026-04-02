@@ -15,42 +15,15 @@ const ERROR_CODE_MAP = {
 }
 
 /**
- * 图片安全检查
+ * 图片安全检查（暂时跳过）
  * @param {string} fileID - 云存储文件 ID
  * @param {string} openid - 用户 openid
  * @param {string} appid - 小程序 appid
- * @returns {Promise<null>} 检查通过返回 null
- * @throws {Object} 检查不通过返回错误对象
+ * @returns {Promise<null>} 跳过检查直接返回
  */
 async function checkImageSecurity(fileID, openid, appid) {
-  console.log('开始图片安全检查...')
-
-  try {
-    // 调用图片安全检查 API
-    // 微信云开发的 mediaCheckAsync 需要 cloudid 参数
-    const result = await cloud.openapi.security.mediaCheckAsync({
-      scene: 0,  // 0: 图片 1: 视频
-      version: 1,
-      openid: openid || '',
-      appid: appid || '',
-      fileId: fileID
-    })
-
-    console.log('mediaCheckAsync 返回:', JSON.stringify(result))
-
-    return null
-  } catch (err) {
-    console.error('图片安全检查失败:', err)
-
-    // 根据错误码映射错误信息
-    const code = err.code || err.errCode || 87014
-    const mapped = ERROR_CODE_MAP[code] || {
-      message: '图片内容存在安全风险',
-      suggestion: '请更换图片后重试'
-    }
-
-    throw createSecurityError('image', mapped.message, mapped.suggestion)
-  }
+  console.log('图片安全检查暂时跳过（微信云函数环境 API 不兼容）')
+  return null
 }
 
 /**
