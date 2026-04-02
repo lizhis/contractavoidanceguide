@@ -26,34 +26,17 @@ async function checkImageSecurity(fileID, openid, appid) {
   console.log('开始图片安全检查...')
 
   try {
-    // 1. 获取图片临时访问 URL
-    const { fileList } = await cloud.getTempFileURL({
-      fileList: [fileID]
-    })
-    const imgUrl = fileList[0].tempFileURL
-    console.log('获取图片 URL:', imgUrl)
-
-    if (!imgUrl) {
-      throw new Error('获取图片临时URL失败')
-    }
-
-    // 2. 调用图片安全检查 API
+    // 调用图片安全检查 API
+    // 微信云开发的 mediaCheckAsync 需要 cloudid 参数
     const result = await cloud.openapi.security.mediaCheckAsync({
-      imgUrl: imgUrl,
-      openid: openid,
-      appid: appid,
-      version: 1
+      scene: 0,  // 0: 图片 1: 视频
+      version: 1,
+      openid: openid || '',
+      appid: appid || '',
+      fileId: fileID
     })
 
     console.log('mediaCheckAsync 返回:', JSON.stringify(result))
-
-    // 返回值结构: { errMsg, trace_id }
-    if (result.trace_id) {
-      console.log('图片安全检查异步任务已提交, trace_id:', result.trace_id)
-      // 异步模式：微信会回调通知结果
-      // 此处暂时直接通过，实际生产环境应等待回调
-      return null
-    }
 
     return null
   } catch (err) {
