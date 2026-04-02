@@ -26,12 +26,13 @@ const SCENE_DESC = {
 // 主函数
 // ============================================
 exports.main = async (event, context) => {
-  const { fileID, fileType, scene } = event
+  const { fileID, fileType, scene, ocrText } = event
 
   console.log('=== contractAudit 被调用 ===')
   console.log('fileID:', fileID)
   console.log('fileType:', fileType)
   console.log('scene:', scene)
+  console.log('有OCR文本:', !!ocrText)
 
   try {
     // === 1. 下载文件 ===
@@ -56,18 +57,28 @@ exports.main = async (event, context) => {
         console.error('图片安全检查未通过:', err)
         return err
       }
-      contractText = ''
+      // 图片类型如果提供了 OCR 文本，直接使用
+      if (ocrText) {
+        contractText = ocrText
+        console.log('使用 OCR 识别文本，长度:', contractText.length)
+      }
     } else if (fileType === 'pdf') {
       console.log('解析 PDF 文件...')
       contractText = parsePDF(buffer)
       console.log('PDF 解析完成，文字长度:', contractText.length)
 
+      // 如果 PDF 解析失败或文本太短，尝试使用 OCR 文本
+      if ((!contractText || contractText.length < 20) && ocrText) {
+        console.log('PDF 解析文本太短，使用 OCR 文本替代')
+        contractText = ocrText
+      }
+
       if (contractText && contractText.length > 0) {
         try {
           await checkTextSecurity(contractText, event.userInfo.openId, event.mpAppId)
-          console.log('PDF 文本安全检查通过')
+          console.log('文本安全检查通过')
         } catch (err) {
-          console.error('PDF 文本安全检查未通过:', err)
+          console.error('文本安全检查未通过:', err)
           return err
         }
       }
@@ -76,12 +87,18 @@ exports.main = async (event, context) => {
       contractText = await parseWord(buffer)
       console.log('Word 解析完成，文字长度:', contractText.length)
 
+      // 如果 Word 解析失败或文本太短，尝试使用 OCR 文本
+      if ((!contractText || contractText.length < 20) && ocrText) {
+        console.log('Word 解析文本太短，使用 OCR 文本替代')
+        contractText = ocrText
+      }
+
       if (contractText && contractText.length > 0) {
         try {
           await checkTextSecurity(contractText, event.userInfo.openId, event.mpAppId)
-          console.log('Word 文本安全检查通过')
+          console.log('文本安全检查通过')
         } catch (err) {
-          console.error('Word 文本安全检查未通过:', err)
+          console.error('文本安全检查未通过:', err)
           return err
         }
       }

@@ -87,17 +87,32 @@ Page({
     // 1. 上传到云存储
     uploadToCloud(this.data.tempFilePath)
       .then(fileID => {
-        // 2. 调用 AI 审计云函数
+        // 2. 图片类型先调用 OCR 识别文字
+        if (this.data.fileType === 'image') {
+          wx.showLoading({ title: '正在识别图片文字...' })
+          return this.doOCR(fileID)
+            .then(ocrText => {
+              wx.hideLoading()
+              console.log('OCR 识别完成，文字长度:', ocrText ? ocrText.length : 0)
+              return { fileID, ocrText }
+            })
+        }
+        return { fileID, ocrText: null }
+      })
+      .then(({ fileID, ocrText }) => {
+        // 3. 调用 AI 审计云函数
+        wx.showLoading({ title: 'AI 分析中...' })
         return requestContractAudit({
           fileID,
           fileType: this.data.fileType,
           scene: this.data.scene,
+          ocrText: ocrText,
           stream: false
         })
       })
       .then(result => {
         console.log('审核成功，准备跳转报告页')
-        // 3. 跳转到报告页，传递结果（通过 Storage 避免 URL 长度限制）
+        // 4. 跳转到报告页，传递结果（通过 Storage 避免 URL 长度限制）
         wx.setStorage({
           key: 'auditResult',
           data: result,
@@ -130,5 +145,27 @@ Page({
         }
         this.setData({ loading: false })
       })
+  },
+
+  /**
+   * 调用 OCR 识别图片文字
+   * @param {string} fileID - 云存储文件 ID
+   * @returns {Promise<string>} 识别出的文字
+   */
+  doOCR(fileID) {
+    return wx.cloud.callFunction({
+      name: 'ocrRecognize',
+      data: { fileID }
+    }).then(res => {
+      console.log('OCR 云函数返回:', JSON.stringify(res))
+      if (res.result && res.result.success && res.result.text) {
+        return res.result.text
+      }
+      console.warn('OCR 识别失败:', res.result ? res.result.error : '未知错误')
+      return null
+    }).catch(err => {
+      console.error('OCR 调用失败:', err)
+      return null
+    })
   }
 })

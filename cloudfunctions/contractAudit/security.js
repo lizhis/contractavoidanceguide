@@ -1,4 +1,5 @@
 // cloudfunctions/contractAudit/security.js
+const cloud = require('wx-server-sdk')
 
 /**
  * 微信安全检查错误码映射
