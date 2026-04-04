@@ -158,13 +158,34 @@ Page({
       data: { fileID }
     }).then(res => {
       console.log('OCR 云函数返回:', JSON.stringify(res))
-      if (res.result && res.result.success && res.result.text) {
-        return res.result.text
+      if (res.result) {
+        if (res.result.success && res.result.text) {
+          return res.result.text
+        }
+        // OCR 返回了但失败了，显示具体错误
+        console.warn('OCR 识别失败:', res.result.error || '未知错误')
+        wx.showToast({
+          title: 'OCR 识别失败: ' + (res.result.error || '未知错误'),
+          icon: 'none',
+          duration: 3000
+        })
+        return null
       }
-      console.warn('OCR 识别失败:', res.result ? res.result.error : '未知错误')
+      // 云函数调用本身失败
+      console.error('OCR 云函数调用失败:', res)
+      wx.showToast({
+        title: 'OCR 云函数调用失败',
+        icon: 'none',
+        duration: 3000
+      })
       return null
     }).catch(err => {
       console.error('OCR 调用失败:', err)
+      wx.showToast({
+        title: 'OCR 调用异常: ' + (err.message || err.errMsg || '未知错误'),
+        icon: 'none',
+        duration: 3000
+      })
       return null
     })
   }
