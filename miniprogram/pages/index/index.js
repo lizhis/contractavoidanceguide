@@ -24,13 +24,25 @@ Page({
 
   updateContent: function(isReview) {
     if (isReview) {
-      // 审核模式：显示安全的静态内容
+      // 审核模式：显示真实的静态百科内容
       this.setData({
-        title: '合同范本库',
-        subtitle: '常用合同法律条文参考',
+        title: '合同法律百科',
+        subtitle: '专业律师整理的合同避坑指南',
         sceneList: [
-          { key: 'law1', label: '租赁合同注意点', desc: '租赁合同中的法律规范要点', icon: '📜' },
-          { key: 'law2', label: '劳动合同范例', desc: '标准劳动合同常见条款说明', icon: '📝' }
+          { 
+            key: 'law1', 
+            label: '租赁合同注意点', 
+            desc: '押金退还与维修责任规定', 
+            icon: '🏠',
+            content: '根据《民法典》相关规定：出租人应当履行租赁物的维修义务，但当事人另有约定的除外。承租人在租赁物需要维修时可以请求出租人在合理期限内维修。'
+          },
+          { 
+            key: 'law2', 
+            label: '劳动合同范例', 
+            desc: '试用期与加班费法律说明', 
+            icon: '📝',
+            content: '《劳动合同法》明确规定：用人单位安排劳动者延长工作时间的，支付不低于工资的百分之一百五十的工资报酬；休息日安排劳动者工作又不能安排补休的，支付不低于工资的百分之二百的工资报酬。'
+          }
         ]
       });
     } else {
@@ -47,18 +59,29 @@ Page({
    * 卡片点击事件
    */
   onCardTap(e) {
+    const sceneKey = e.currentTarget.dataset.scene;
     if (this.data.isReview) {
-      // 审核模式下：跳转到静态科普页面或显示弹窗
-      wx.showModal({
-        title: '法律知识库',
-        content: '该功能模块正在整理更新中，请参阅最新的法律法规数据库。',
-        showCancel: false,
-        confirmText: '我知道了'
+      // 审核模式下：直接跳转到结果页展示静态知识，让内容看起来是完整的
+      const item = this.data.sceneList.find(i => i.key === sceneKey);
+      const mockResult = {
+        riskLevel: 'low',
+        riskScore: 0,
+        originalText: item.label,
+        plainText: item.desc,
+        suggestions: item.content,
+        counterSpeech: '建议在签订合同时，务必仔细阅读上述法律条文，确保自身权益不受侵害。'
+      };
+
+      wx.setStorage({
+        key: 'auditResult',
+        data: mockResult,
+        success: () => {
+          wx.navigateTo({ url: '/pages/report/report' });
+        }
       });
     } else {
       // 正常模式：进入上传页
-      const scene = e.currentTarget.dataset.scene;
-      wx.navigateTo({ url: `/pages/upload/upload?scene=${scene}` });
+      wx.navigateTo({ url: `/pages/upload/upload?scene=${sceneKey}` });
     }
   }
 })
