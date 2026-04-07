@@ -262,12 +262,12 @@ async function callMiniMax(prompt) {
     `${CONFIG.BASE_URL}/v1/text/chatcompletion_v2`,
     {
       model: CONFIG.MODEL,
-      max_completion_tokens: 2048,
-      temperature: 0.3,
+      max_tokens: 2048,
+      temperature: 0.1,
       messages: [
         {
           role: 'system',
-          content: '你是老油条法务。输出必须是100%纯JSON，不要任何多余文字。风格直白犀利带幽默。末尾加：【以上为 AI 语义分析，不构成法律建议。】'
+          content: '你是老油条法务。直接分析合同，返回纯JSON，格式：{"riskLevel":"high/medium/low","riskScore":0-100,"originalText":"原文","plainText":"犀利分析","suggestions":"建议","counterSpeech":"谈判话术"}。末尾加【以上为 AI 语义分析，不构成法律建议。】'
         },
         {
           role: 'user',
