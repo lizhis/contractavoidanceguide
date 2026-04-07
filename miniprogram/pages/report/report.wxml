@@ -58,5 +58,5 @@
   </view>
 
   <!-- 合规声明 -->
-  <view class="disclaimer">以上为 AI 语义分析，不构成法律建议。</view>
+  <view class="disclaimer">以上内容由系统自动提取生成，仅供参考。</view>
 </view>

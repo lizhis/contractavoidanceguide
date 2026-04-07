@@ -2,8 +2,8 @@
 <view class="container">
   <!-- 页面标题 -->
   <view class="header">
-    <text class="title">合同避坑指南</text>
-    <text class="subtitle">AI 帮你看懂合同里的那些"坑"</text>
+    <text class="title">{{title}}</text>
+    <text class="subtitle">{{subtitle}}</text>
   </view>
 
   <!-- 功能入口卡片 -->
@@ -26,6 +26,7 @@
 
   <!-- 底部说明 -->
   <view class="footer">
-    <text class="footer-text">上传合同，AI 将为您深度解读</text>
+    <text class="footer-text" wx:if="{{!isReview}}">上传合同内容，系统将为您深度解读</text>
+    <text class="footer-text" wx:else>合规阅读，知法守法</text>
   </view>
 </view>

@@ -35,13 +35,13 @@
     bindtap="onSubmit"
     disabled="{{!hasFile || loading}}"
   >
-    {{loading ? '分析中...' : '开始 AI 审计'}}
+    {{loading ? '处理中...' : '开始智能检测'}}
   </button>
 
   <!-- Loading 遮罩 -->
   <view class="loading-mask" wx:if="{{loading}}">
     <view class="loading-box">
-      <text class="loading-text">AI 正在分析合同，请稍候...</text>
+      <text class="loading-text">正在分析合同内容，请稍候...</text>
     </view>
   </view>
 </view>

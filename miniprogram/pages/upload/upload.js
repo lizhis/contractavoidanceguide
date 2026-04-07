@@ -100,8 +100,8 @@ Page({
         return { fileID, ocrText: null }
       })
       .then(({ fileID, ocrText }) => {
-        // 3. 调用 AI 审计云函数
-        wx.showLoading({ title: 'AI 分析中...' })
+        // 3. 调用审计云函数
+        wx.showLoading({ title: '正在深度解读...' })
         return requestContractAudit({
           fileID,
           fileType: this.data.fileType,
