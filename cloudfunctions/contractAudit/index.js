@@ -5,12 +5,12 @@ const { checkImageSecurity, checkTextSecurity } = require('./security')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 // ============================================
-// MiniMax AI 配置
+// MiniMax AI 配置 (建议在云开发控制台-环境变量中配置)
 // ============================================
 const CONFIG = {
-  API_KEY: 'sk-api-AUkqaKquNi6ZZqL7tUuQtrgV5nQXKsjKKcw3FEGu2lWTEVHzHHLtWelmlosuvP1ezfn9cmxwcfokvHsjh9KVw4Rdv-tm2fMzU0wGG7DKAwqfxxQjC6YeZhg',
-  BASE_URL: 'https://api.minimaxi.com',
-  MODEL: 'M2-her'
+  API_KEY: (process.env.MINIMAX_API_KEY || '').trim(),
+  BASE_URL: (process.env.MINIMAX_BASE_URL || 'https://api.minimaxi.com').trim(),
+  MODEL: (process.env.MINIMAX_MODEL || 'M2-her').trim()
 }
 
 // ============================================
@@ -29,6 +29,20 @@ exports.main = async (event, context) => {
   const { fileID, fileType, scene, ocrText } = event
 
   console.log('=== contractAudit 被调用 ===')
+  console.log('环境变量状态:', {
+    hasKey: !!CONFIG.API_KEY,
+    keyLength: CONFIG.API_KEY.length,
+    keyPrefix: CONFIG.API_KEY.substring(0, 6) + '...'
+  })
+  
+  // 校验配置
+  if (!CONFIG.API_KEY) {
+    console.error('配置错误: 未设置 MINIMAX_API_KEY 环境变量')
+    return {
+      error: true,
+      message: '系统配置缺失，请联系管理员配置 API_KEY'
+    }
+  }
   console.log('fileID:', fileID)
   console.log('fileType:', fileType)
   console.log('scene:', scene)
@@ -239,61 +253,96 @@ function extractTextFromDocXml(xml) {
 // 构建提示词
 // ============================================
 function buildPrompt(text, scene) {
-  return `【强制要求】你必须且只能返回以下JSON格式，一个字符都不能多，一个字符都不能少：
+  return `你是一位资深法务专家，专门识别合同中的陷阱。请分析这份${SCENE_DESC[scene]}。
 
-{"riskLevel":"high或medium或low","riskScore":0-100数字,"originalText":"合同原文（逐字摘录，不许编造）","plainText":"犀利幽默地说这条款对用户有什么坑","suggestions":"具体可操作的避坑建议","counterSpeech":"谈判时怎么怼回去（不要用引号）"}
-
-你是老油条法务，风格直白犀利带点幽默。分析这份${SCENE_DESC[scene]}合同。
-
-合同内容：
+【待分析合同文本】
 ${text}
 
-【规则】
-- originalText必须逐字摘录合同原文，不许编造。如果没有明显霸王条款，写"未发现明显不公平条款"。
-- counterSpeech里不要用引号，用「」或其他方式表达。
-- 末尾必须带：【以上为 AI 语义分析，不构成法律建议。】`
+【任务要求】
+1. 识别合同中的不公平条款、隐藏风险或法律漏洞。
+2. 风格：专业但幽默，直接犀利，不绕弯子。
+3. 必须严格按照以下 JSON 格式返回，不要输出任何其他解释文字：
+
+{
+  "riskLevel": "high/medium/low",
+  "riskScore": 0-100的整数,
+  "originalText": "直接从原文摘录的风险条款，不要改动文字",
+  "plainText": "用大白话解释这个坑在哪，为什么对用户不利",
+  "suggestions": "具体的建议或修改方案",
+  "counterSpeech": "谈判时可以直接用来使用的建议话术，使用「」包裹引用"
+}
+
+【注意点】
+- 如果合同很安全，riskLevel 为 low，originalText 写 "未发现明显风险"。
+- JSON 中的所有字符串必须处理好换行符，不要直接包含物理换行，使用 \\n。
+- 末尾请附带：【以上内容由系统自动提取分析，不构成法律建议。】`
 }
 
 // ============================================
 // 调用 MiniMax API
 // ============================================
 async function callMiniMax(prompt) {
+  // 使用更现代、更稳定的 OpenAI 兼容域名和路径
+  const url = `https://api.minimax.chat/v1/chat/completions`
+  
+  const headers = {
+    'Authorization': `Bearer ${CONFIG.API_KEY}`,
+    'api-key': CONFIG.API_KEY, // 部分网关可能识别此自定义 Header
+    'Content-Type': 'application/json'
+  }
+
+  if (CONFIG.GROUP_ID) {
+    headers['Group-Id'] = CONFIG.GROUP_ID
+  }
+
+  console.log('正在发起请求 (全兼容模式):', {
+    url,
+    model: CONFIG.MODEL,
+    keyPrefix: CONFIG.API_KEY.substring(0, 10)
+  })
+
   const response = await axios.post(
-    `${CONFIG.BASE_URL}/v1/text/chatcompletion_v2`,
+    url,
     {
       model: CONFIG.MODEL,
-      max_tokens: 2048,
-      temperature: 0.1,
       messages: [
         {
           role: 'system',
-          content: '你是老油条法务。直接分析合同，返回纯JSON，格式：{"riskLevel":"high/medium/low","riskScore":0-100,"originalText":"原文","plainText":"犀利分析","suggestions":"建议","counterSpeech":"谈判话术"}。末尾加【以上为 AI 语义分析，不构成法律建议。】'
+          content: '你是一个合同审计助手。你只能输出纯 JSON 格式的结果。严禁在 JSON 之外包含任何 Markdown 标签或解释性文字。'
         },
         {
           role: 'user',
           content: prompt
         }
-      ]
+      ],
+      temperature: 0.1,
+      max_tokens: 2048 // v1/chat/completions 接口通常使用 max_tokens
     },
     {
-      headers: {
-        'Authorization': `Bearer ${CONFIG.API_KEY}`,
-        'Content-Type': 'application/json'
-      },
+      headers: headers,
       timeout: 30000
     }
   )
 
   console.log('MiniMax 响应状态:', response.status)
-  console.log('MiniMax 响应数据:', JSON.stringify(response.data).substring(0, 500))
-
-  if (response.data.choices && response.data.choices[0] && response.data.choices[0].message) {
-    return response.data.choices[0].message.content
-  }
-
-  // 如果有错误信息
+  
+  // 检查业务层面的错误码 (部分接口错误码在 base_resp 中)
   if (response.data.base_resp && response.data.base_resp.status_code !== 0) {
-    throw new Error('MiniMax API 错误: ' + response.data.base_resp.status_msg)
+    console.error('MiniMax 业务错误详情:', JSON.stringify(response.data.base_resp))
+    throw new Error(`MiniMax API 错误(${response.data.base_resp.status_code}): ${response.data.base_resp.status_msg}`)
+  }
+  
+  // 检查 standard OpenAI 格式错误
+  if (response.data.error) {
+    console.error('MiniMax 标准错误详情:', JSON.stringify(response.data.error))
+    throw new Error(`MiniMax API 错误: ${response.data.error.message || '未知错误'}`)
+  }
+  
+  if (response.data.choices && response.data.choices[0] && response.data.choices[0].message) {
+    let content = response.data.choices[0].message.content
+    // 移除 AI 可能添加的 Markdown 代码块标识
+    content = content.replace(/```json/g, '').replace(/```/g, '').trim()
+    return content
   }
 
   throw new Error('MiniMax API 返回格式异常')
@@ -303,79 +352,78 @@ async function callMiniMax(prompt) {
 // 解析 AI 返回结果
 // ============================================
 function parseAIResult(rawText, scene) {
-  let jsonStr = rawText.trim()
+  console.log('解析 AI 返回原始长度:', rawText.length)
+  
+  let cleanText = rawText.trim()
 
-  // 提取 code block 中的 JSON
-  const codeBlockMatch = rawText.match(/```(?:json)?\n?([\s\S]*?)\n?```/)
-  if (codeBlockMatch) {
-    jsonStr = codeBlockMatch[1].trim()
-  }
-
-  // 移除可能的 ```json 前缀
-  jsonStr = jsonStr.replace(/^```json\s*/, '').replace(/\s*```$/, '').trim()
-
-  // 方法1: 直接解析
+  // 1. 尝试直接解析
   try {
-    const result = JSON.parse(jsonStr)
-    if (result.riskLevel && result.originalText) {
-      return normalizeResult(result)
-    }
+    const result = JSON.parse(cleanText)
+    return normalizeResult(result)
   } catch (e) {
-    console.log('JSON 直接解析失败，尝试正则提取...')
+    console.log('初次 JSON 解析失败，尝试清洗数据...')
   }
 
-  // 方法2: 用正则提取各字段
-  const extracted = extractFieldsByRegex(jsonStr)
-  if (extracted.riskLevel && extracted.originalText) {
-    console.log('正则提取成功')
+  // 2. 数据清洗：移除可能存在的【以上为 AI...】后缀
+  cleanText = cleanText.split('【以上为 AI')[0].trim()
+  
+  // 3. 再次尝试解析
+  try {
+    // 修复常见的 JSON 错误：物理换行符
+    const fixedText = cleanText.replace(/\n/g, '\\n').replace(/\r/g, '\\r')
+    const result = JSON.parse(fixedText)
+    return normalizeResult(result)
+  } catch (e) {
+    console.log('清洗后解析依然失败，使用正则提取字段...')
+  }
+
+  // 4. 正则兜底提取
+  const extracted = {
+    riskLevel: extractField(cleanText, 'riskLevel') || 'medium',
+    riskScore: parseInt(extractField(cleanText, 'riskScore')) || 50,
+    originalText: extractField(cleanText, 'originalText') || '未能提取到原文',
+    plainText: extractField(cleanText, 'plainText') || '分析过程出现解析异常',
+    suggestions: extractField(cleanText, 'suggestions') || '请联系人工咨询',
+    counterSpeech: extractField(cleanText, 'counterSpeech') || '暂无话术'
+  }
+
+  if (extracted.riskLevel && (extracted.originalText !== '未能提取到原文')) {
     return normalizeResult(extracted)
   }
 
-  console.error('解析 AI 返回失败')
-  throw new Error('AI 返回格式解析失败')
+  console.error('所有解析手段均失败')
+  throw new Error('AI 返回数据格式严重损坏')
+}
+
+// 辅助函数：正则提取特定字段的值
+function extractField(text, fieldName) {
+  // 匹配 "fieldName": "value" 格式
+  const regex = new RegExp(`"${fieldName}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`, 'i')
+  const match = text.match(regex)
+  if (match && match[1]) {
+    return match[1]
+      .replace(/\\\\n/g, '\n') // 还原换行
+      .replace(/\\\\"/g, '"')  // 还原引号
+  }
+  
+  // 针对数字字段（如 riskScore）
+  const numRegex = new RegExp(`"${fieldName}"\\s*:\\s*(\\d+)`, 'i')
+  const numMatch = text.match(numRegex)
+  if (numMatch) return numMatch[1]
+  
+  return null
 }
 
 // 归一化结果
 function normalizeResult(result) {
   return {
-    riskLevel: result.riskLevel || 'medium',
-    riskScore: parseInt(result.riskScore) || 50,
+    riskLevel: (result.riskLevel || 'medium').toLowerCase(),
+    riskScore: Math.min(100, Math.max(0, parseInt(result.riskScore) || 50)),
     originalText: result.originalText || '',
     plainText: result.plainText || '',
     suggestions: result.suggestions || '',
     counterSpeech: result.counterSpeech || ''
   }
-}
-
-// 用正则从文本中提取字段
-function extractFieldsByRegex(str) {
-  const result = {}
-
-  // 提取 riskLevel
-  const riskLevelMatch = str.match(/"riskLevel"\s*:\s*"([^"]+)"/)
-  if (riskLevelMatch) result.riskLevel = riskLevelMatch[1]
-
-  // 提取 riskScore
-  const riskScoreMatch = str.match(/"riskScore"\s*:\s*(\d+)/)
-  if (riskScoreMatch) result.riskScore = parseInt(riskScoreMatch[1])
-
-  // 提取 originalText（值可能包含换行和特殊字符）
-  const originalTextMatch = str.match(/"originalText"\s*:\s*"((?:[^"\\]|\\.)*)"/)
-  if (originalTextMatch) result.originalText = originalTextMatch[1]
-
-  // 提取 plainText
-  const plainTextMatch = str.match(/"plainText"\s*:\s*"((?:[^"\\]|\\.)*)"/)
-  if (plainTextMatch) result.plainText = plainTextMatch[1]
-
-  // 提取 suggestions
-  const suggestionsMatch = str.match(/"suggestions"\s*:\s*"((?:[^"\\]|\\.)*)"/)
-  if (suggestionsMatch) result.suggestions = suggestionsMatch[1]
-
-  // 提取 counterSpeech
-  const counterSpeechMatch = str.match(/"counterSpeech"\s*:\s*"((?:[^"\\]|\\.)*)"/)
-  if (counterSpeechMatch) result.counterSpeech = counterSpeechMatch[1]
-
-  return result
 }
 
 // ============================================

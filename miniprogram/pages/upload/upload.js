@@ -12,7 +12,9 @@ Page({
     tempFilePath: '',    // 临时文件路径
     uploadTip: '点击上传合同文件',
     uploadType: 'message',  // 当前上传方式
-    loading: false
+    loading: false,
+    loadingStep: 0,     // 0:上传中, 1:文本提取, 2:风险识别, 3:生成对策
+    loadingTexts: ['正在安全上传...', '正在提取文本内容...', '正在智能识别风险...', '正在生成建议对策...']
   },
 
   onLoad(query) {
@@ -82,17 +84,19 @@ Page({
   onSubmit() {
     if (!this.data.hasFile || this.data.loading) return
 
-    this.setData({ loading: true })
+    this.setData({ 
+      loading: true,
+      loadingStep: 0 
+    })
 
     // 1. 上传到云存储
     uploadToCloud(this.data.tempFilePath)
       .then(fileID => {
+        this.setData({ loadingStep: 1 })
         // 2. 图片类型先调用 OCR 识别文字
         if (this.data.fileType === 'image') {
-          wx.showLoading({ title: '正在识别图片文字...' })
           return this.doOCR(fileID)
             .then(ocrText => {
-              wx.hideLoading()
               console.log('OCR 识别完成，文字长度:', ocrText ? ocrText.length : 0)
               return { fileID, ocrText }
             })
@@ -101,39 +105,49 @@ Page({
       })
       .then(({ fileID, ocrText }) => {
         // 3. 调用审计云函数
-        wx.showLoading({ title: '正在深度解读...' })
-        return requestContractAudit({
-          fileID,
-          fileType: this.data.fileType,
-          scene: this.data.scene,
-          ocrText: ocrText,
-          stream: false
+        this.setData({ loadingStep: 2 })
+        
+        // 模拟一个“深度识别”的过程，稍微等一下让用户看清状态
+        return new Promise(resolve => {
+          setTimeout(() => {
+            resolve(requestContractAudit({
+              fileID,
+              fileType: this.data.fileType,
+              scene: this.data.scene,
+              ocrText: ocrText,
+              stream: false
+            }))
+          }, 800)
         })
       })
       .then(result => {
+        this.setData({ loadingStep: 3 })
         console.log('审核成功，准备跳转报告页')
-        // 4. 跳转到报告页，传递结果（通过 Storage 避免 URL 长度限制）
-        wx.setStorage({
-          key: 'auditResult',
-          data: result,
-          success: () => {
-            console.log('setStorage 成功，准备 navigateTo')
-            wx.navigateTo({
-              url: '/pages/report/report',
-              success: () => console.log('navigateTo 成功'),
-              fail: (err) => console.error('navigateTo 失败:', err)
-            })
-          },
-          fail: (err) => {
-            console.error('setStorage 失败:', err)
-            wx.showToast({ title: '页面跳转失败', icon: 'none' })
-          }
-        })
+        
+        // 最后一步保持 1s 让用户感受“生成对策”的过程
+        setTimeout(() => {
+          wx.setStorage({
+            key: 'auditResult',
+            data: result,
+            success: () => {
+              wx.navigateTo({
+                url: '/pages/report/report',
+                complete: () => {
+                  this.setData({ loading: false })
+                }
+              })
+            },
+            fail: (err) => {
+              console.error('setStorage 失败:', err)
+              wx.showToast({ title: '页面跳转失败', icon: 'none' })
+              this.setData({ loading: false })
+            }
+          })
+        }, 1200)
       })
       .catch(err => {
         console.error('审核失败', err)
         if (err.error && err.errorType) {
-          wx.hideLoading()
           wx.showModal({
             title: '内容包含敏感信息',
             content: err.errorMessage + '\n\n建议：' + err.suggestion,

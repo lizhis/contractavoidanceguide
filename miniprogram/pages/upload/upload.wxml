@@ -38,10 +38,18 @@
     {{loading ? '处理中...' : '开始智能检测'}}
   </button>
 
-  <!-- Loading 遮罩 -->
-  <view class="loading-mask" wx:if="{{loading}}">
-    <view class="loading-box">
-      <text class="loading-text">正在分析合同内容，请稍候...</text>
+  <!-- 增强型加载遮罩层 -->
+  <view class="loading-overlay" wx:if="{{loading}}">
+    <view class="loading-content">
+      <view class="loading-icon">
+        <view class="pulse"></view>
+        <text class="icon-text">法</text>
+      </view>
+      <view class="loading-status">{{loadingTexts[loadingStep]}}</view>
+      <view class="progress-bar">
+        <view class="progress-inner" style="width: {{(loadingStep + 1) * 25}}%"></view>
+      </view>
+      <view class="loading-tips">智能法务算法正在为您扫描...</view>
     </view>
   </view>
 </view>
