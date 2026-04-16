@@ -1,0 +1,9 @@
+{
+  "name": "clauseIndex",
+  "version": "1.0.0",
+  "description": "条款索引构建脚本",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.0",
+    "axios": "^1.6.0"
+  }
+}
