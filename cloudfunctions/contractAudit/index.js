@@ -3,6 +3,7 @@ const cloud = require('wx-server-sdk')
 const axios = require('axios')
 const { checkImageSecurity, checkTextSecurity } = require('./security')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
+const db = cloud.database({ throwOnNotFound: false })
 
 // ============================================
 // MiniMax AI 配置 (建议在云开发控制台-环境变量中配置)
@@ -136,7 +137,9 @@ exports.main = async (event, context) => {
 
     // === 3. 调用 MiniMax AI ===
     console.log('调用 MiniMax AI 分析...')
-    const prompt = buildPrompt(contractText, scene)
+    // RAG 检索
+    const retrievedClauses = await retrieveSimilarClauses(contractText, scene)
+    const prompt = buildRAGPrompt(contractText, scene, retrievedClauses)
     const aiResult = await callMiniMax(prompt)
     console.log('MiniMax 返回成功')
 
@@ -153,6 +156,27 @@ exports.main = async (event, context) => {
     } catch (err) {
       console.error('AI 结果安全检查未通过:', err)
       return err
+    }
+
+    // 自动入库：提取 originalText 存入候选库（待审）
+    if (result.originalText && result.originalText !== '未发现明显不公平条款') {
+      try {
+        await db.collection('clause_candidates').add({
+          data: {
+            clause_text: result.originalText,
+            clause_type: scene,
+            risk_level: result.riskLevel,
+            analysis: result.plainText,
+            suggestions: result.suggestions,
+            counter_speech: result.counterSpeech,
+            status: 0,
+            created_at: new Date()
+          }
+        })
+        console.log('候选条款已存入待审库')
+      } catch (入库Err) {
+        console.warn('入库失败:', 入库Err.message)
+      }
     }
 
     return result
@@ -424,6 +448,99 @@ function normalizeResult(result) {
     suggestions: result.suggestions || '',
     counterSpeech: result.counterSpeech || ''
   }
+}
+
+// ============================================
+// RAG 检索（使用 Milvus HTTP API）
+// ============================================
+
+async function retrieveSimilarClauses(text, clauseType) {
+  const MILVUS_HOST = process.env.MILVUS_HOST
+  const MILVUS_TOKEN = process.env.MILVUS_TOKEN
+  const MINIMAX_API_KEY = process.env.MINIMAX_API_KEY
+
+  if (!MILVUS_HOST || !MINIMAX_API_KEY) {
+    console.warn('Milvus 或 MiniMax 未配置，跳过 RAG 检索')
+    return []
+  }
+
+  try {
+    // 1. 生成向量
+    const embeddingRes = await axios.post(
+      'https://api.minimaxi.com/v1/text/embeddings',
+      { model: 'embo-01', texts: [text] },
+      {
+        headers: {
+          'Authorization': `Bearer ${MINIMAX_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        timeout: 15000
+      }
+    )
+
+    const vector = embeddingRes.data?.data?.[0]?.embedding
+    if (!vector) {
+      console.warn('Embedding 生成失败，跳过 RAG 检索')
+      return []
+    }
+
+    // 2. Milvus HTTP API 检索 Top-3
+    const searchRes = await axios.post(
+      `${MILVUS_HOST}/v1/vector/search`,
+      {
+        collectionName: 'contract_clauses',
+        vector: vector,
+        limit: 3,
+        outputFields: ['clause_text', 'risk_level', 'analysis', 'suggestions', 'counter_speech', 'clause_type']
+      },
+      {
+        headers: {
+          'Authorization': `Bearer ${MILVUS_TOKEN}`,
+          'Content-Type': 'application/json'
+        },
+        timeout: 10000
+      }
+    )
+
+    const results = searchRes.data?.data?.results
+    if (results && results.length > 0) {
+      console.log(`RAG 检索召回 ${results.length} 条`)
+      return results
+    }
+    return []
+  } catch (err) {
+    console.warn('RAG 检索失败:', err.message)
+    return []
+  }
+}
+
+// 构建带 RAG 上下文的 prompt
+function buildRAGPrompt(text, scene, retrievedClauses) {
+  const sceneMap = { rental: '租房合同', employment: '劳动合同/兼职协议', xianyu: '二手交易/合作协议' }
+  const sceneName = sceneMap[scene] || scene
+
+  let ragContext = ''
+  if (retrievedClauses && retrievedClauses.length > 0) {
+    ragContext = '\n\n【参考相似条款及分析】：\n' +
+      retrievedClauses.map((c, i) =>
+        `${i + 1}. 【条款】${c.clause_text}\n   【风险】${c.risk_level} | 【分析】${c.analysis}\n   【建议】${c.suggestions}`
+      ).join('\n\n')
+  }
+
+  return `【强制要求】你必须且只能返回以下JSON格式，一个字符都不能多，一个字符都不能少：
+
+{"riskLevel":"high或medium或low","riskScore":0-100数字,"originalText":"合同原文（逐字摘录，不许编造）","plainText":"犀利幽默地说这条款对用户有什么坑","suggestions":"具体可操作的避坑建议","counterSpeech":"谈判时怎么怼回去（不要用引号）"}
+${ragContext}
+
+你是老油条法务，风格直白犀利带点幽默。分析这份${sceneName}合同。
+
+合同内容：
+${text}
+
+【规则】
+- originalText必须逐字摘录合同原文，不许编造。如果没有明显霸王条款，写"未发现明显不公平条款"。
+- counterSpeech里不要用引号，用「」或其他方式表达。
+- 末尾必须带：【以上为 AI 语义分析，不构成法律建议。】`
 }
 
 // ============================================
