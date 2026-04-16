@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "openapi": ["database.queryDocument", "database.updateDocument", "database.deleteDocument", "database.addDocument"]
+  },
+  "timeout": 60,
+  "memorySize": 512,
+  "envVariables": {
+    "ADMIN_TOKEN": "your-admin-token-here"
+  }
+}

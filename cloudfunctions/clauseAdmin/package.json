@@ -1,0 +1,9 @@
+{
+  "name": "clauseAdmin",
+  "version": "1.0.0",
+  "description": "合同条款管理云函数",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.0",
+    "axios": "^1.6.0"
+  }
+}
