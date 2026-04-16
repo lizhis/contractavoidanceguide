@@ -2,7 +2,8 @@
   "pages": [
     "pages/index/index",
     "pages/upload/upload",
-    "pages/report/report"
+    "pages/report/report",
+    "pages/admin/admin"
   ],
   "requiredBackgroundModes": [],
   "cloud": true,

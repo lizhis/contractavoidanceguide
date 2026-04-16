@@ -1,0 +1,84 @@
+<view class="container">
+  <view class="tab-bar">
+    <view class="tab {{tab === 'candidates' ? 'active' : ''}}" bindtap="switchTab" data-tab="candidates">
+      待审核({{stats.pending}})
+    </view>
+    <view class="tab {{tab === 'approved' ? 'active' : ''}}" bindtap="switchTab" data-tab="approved">
+      已入库({{stats.approved}})
+    </view>
+    <view class="tab {{tab === 'add' ? 'active' : ''}}" bindtap="switchTab" data-tab="add">
+      手动录入
+    </view>
+  </view>
+
+  <!-- 待审核列表 -->
+  <block wx:if="{{tab === 'candidates'}}">
+    <view class="empty" wx:if="{{list.length === 0}}">暂无待审核条款</view>
+    <view class="clause-item" wx:for="{{list}}" wx:key="_id">
+      <view class="clause-header">
+        <text class="risk-tag {{item.risk_level}}">{{item.risk_level}}</text>
+        <text class="clause-type">{{item.clause_type}}</text>
+      </view>
+      <view class="clause-text">{{item.clause_text}}</view>
+      <view class="clause-analysis">{{item.analysis}}</view>
+      <view class="clause-actions">
+        <button size="mini" type="warn" bindtap="rejectClause" data-id="{{item._id}}">拒绝</button>
+        <button size="mini" type="primary" bindtap="approveClause" data-id="{{item._id}}">通过</button>
+      </view>
+    </view>
+  </block>
+
+  <!-- 已入库列表 -->
+  <block wx:if="{{tab === 'approved'}}">
+    <view class="empty" wx:if="{{list.length === 0}}">暂无已入库条款</view>
+    <view class="clause-item" wx:for="{{list}}" wx:key="_id">
+      <view class="clause-header">
+        <text class="risk-tag {{item.risk_level}}">{{item.risk_level}}</text>
+        <text class="clause-type">{{item.clause_type}}</text>
+      </view>
+      <view class="clause-text">{{item.clause_text}}</view>
+      <view class="clause-actions">
+        <button size="mini" type="warn" bindtap="deleteClause" data-id="{{item._id}}">删除</button>
+      </view>
+    </view>
+  </block>
+
+  <!-- 手动录入 -->
+  <block wx:if="{{tab === 'add'}}">
+    <view class="form">
+      <view class="form-item">
+        <text class="label">条款类型</text>
+        <radio-group bindchange="onTypeChange">
+          <label><radio value="rental" checked="{{form.clause_type === 'rental'}}"/>租房</label>
+          <label><radio value="employment" checked="{{form.clause_type === 'employment'}}"/>劳动</label>
+          <label><radio value="xianyu" checked="{{form.clause_type === 'xianyu'}}"/>二手</label>
+        </radio-group>
+      </view>
+      <view class="form-item">
+        <text class="label">风险等级</text>
+        <radio-group bindchange="onRiskChange">
+          <label><radio value="high" checked="{{form.risk_level === 'high'}}"/>高</label>
+          <label><radio value="medium" checked="{{form.risk_level === 'medium'}}"/>中</label>
+          <label><radio value="low" checked="{{form.risk_level === 'low'}}"/>低</label>
+        </radio-group>
+      </view>
+      <view class="form-item">
+        <text class="label">条款原文</text>
+        <textarea class="textarea" value="{{form.clause_text}}" bindinput="onTextInput" data-field="clause_text" placeholder="输入条款原文"/>
+      </view>
+      <view class="form-item">
+        <text class="label">犀利分析</text>
+        <textarea class="textarea tall" value="{{form.analysis}}" bindinput="onTextInput" data-field="analysis" placeholder="犀利分析"/>
+      </view>
+      <view class="form-item">
+        <text class="label">避坑建议</text>
+        <textarea class="textarea" value="{{form.suggestions}}" bindinput="onTextInput" data-field="suggestions" placeholder="具体可操作的避坑建议"/>
+      </view>
+      <view class="form-item">
+        <text class="label">反驳话术</text>
+        <textarea class="textarea" value="{{form.counter_speech}}" bindinput="onTextInput" data-field="counter_speech" placeholder="谈判话术"/>
+      </view>
+      <button type="primary" bindtap="submitClause">提交入库</button>
+    </view>
+  </block>
+</view>
