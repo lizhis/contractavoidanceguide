@@ -42,22 +42,30 @@ class AdminClient {
 
     try {
       if (approved === true) {
-        // Update contract_clauses and set status=1
-        const updateData = {
-          ...updatedFields,
+        // 审核通过：从 clause_candidates 复制到 contract_clauses（ADD 新文档，不是 UPDATE）
+        const addData = {
+          clause_text: updatedFields.clause_text,
+          clause_type: updatedFields.clause_type,
+          risk_level: updatedFields.risk_level,
+          analysis: updatedFields.analysis || '',
+          suggestions: updatedFields.suggestions || '',
+          counter_speech: updatedFields.counter_speech || '',
           status: 1,
+          created_at: new Date(),
           updated_at: new Date()
         }
-        await this.db.collection(COLLECTION).doc(id).update({ data: updateData })
-        return { success: true }
+        const result = await this.db.collection(COLLECTION).add({ data: addData })
+
+        // 将 clause_candidates 中的该条状态改为已处理（status=1 表示已入库）
+        await this.db.collection(CANDIDATES).doc(id).update({
+          data: { status: 1, updated_at: new Date() }
+        })
+        return { success: true, id: result.id }
       } else {
-        // Update clause_candidates and set status=2
-        const updateData = {
-          ...updatedFields,
-          status: 2,
-          updated_at: new Date()
-        }
-        await this.db.collection(CANDIDATES).doc(id).update({ data: updateData })
+        // 审核拒绝：更新 clause_candidates 状态为 2
+        await this.db.collection(CANDIDATES).doc(id).update({
+          data: { status: 2, updated_at: new Date() }
+        })
         return { success: true }
       }
     } catch (err) {
