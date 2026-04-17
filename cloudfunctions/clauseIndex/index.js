@@ -20,32 +20,7 @@ exports.main = async (event, context) => {
     'Content-Type': 'application/json'
   }
 
-  // 1. 尝试获取 Collection 信息，判断是否存在
-  let collectionExists = false
-  try {
-    const descRes = await axios.post(
-      `${MILVUS_HOST}/v2/collection/describe`,
-      { collectionName: COLLECTION_NAME },
-      { headers, timeout: 10000 }
-    )
-    if (descRes.data?.collection_name) {
-      collectionExists = true
-      console.log('Collection 已存在')
-    }
-  } catch (err) {
-    const status = err.response?.status
-    const msg = err.response?.data?.message || err.message
-    console.log('Collection describe 结果:', status, msg)
-    // 404 表示不存在，其他错误继续尝试
-    if (status === 404 || msg.includes('not found') || msg.includes('NotFound')) {
-      collectionExists = false
-    } else {
-      // 其他错误不阻塞流程，尝试继续
-      console.warn('describe 返回非404错误，继续流程:', msg)
-      collectionExists = true  // 假设存在，避免重复创建
-    }
-  }
-
+  // 1. 直接尝试插入，如果 collection 不存在会报错，再创建
   // 2. 从云开发数据库读取已入库条款
   const db = cloud.database()
   const res = await db.collection('contract_clauses').where({ status: 1 }).get()
