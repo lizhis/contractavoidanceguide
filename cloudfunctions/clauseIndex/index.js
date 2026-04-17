@@ -83,7 +83,7 @@ exports.main = async (event, context) => {
   console.log('向量生成完成，有效向量:', embeddings.filter(e => e && e.length > 0).length)
 
   // 4. 构造插入数据
-  const vectors = clauses
+  const clauseData = clauses
     .map((c, i) => ({
       clause_text: c.clause_text,
       clause_type: c.clause_type || '',
@@ -95,18 +95,18 @@ exports.main = async (event, context) => {
     }))
     .filter((v, i) => embeddings[i] && embeddings[i].length > 0)
 
-  if (vectors.length === 0) {
+  if (clauseData.length === 0) {
     return { success: false, error: '所有向量生成失败' }
   }
 
   // 5. 插入 Milvus
-  console.log('插入 Milvus，向量数:', vectors.length)
+  console.log('插入 Milvus，向量数:', clauseData.length)
   try {
     const insertRes = await axios.post(
       `${MILVUS_HOST}/v1/vector/insert`,
       {
         collectionName: COLLECTION_NAME,
-        data: vectors
+        data: clauseData
       },
       { headers, timeout: 30000 }
     )
@@ -117,6 +117,6 @@ exports.main = async (event, context) => {
     return { success: false, error: 'Milvus 插入失败: ' + msg }
   }
 
-  console.log(`索引构建完成，共 ${vectors.length} 条`)
-  return { success: true, count: vectors.length }
+  console.log(`索引构建完成，共 ${clauseData.length} 条`)
+  return { success: true, count: clauseData.length }
 }
