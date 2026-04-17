@@ -83,5 +83,20 @@ Page({
       // 正常模式：进入上传页
       wx.navigateTo({ url: `/pages/upload/upload?scene=${sceneKey}` });
     }
+  },
+
+  // 发送给朋友
+  onShareAppMessage: function () {
+    return {
+      title: '合同避坑指南',
+      path: '/pages/index/index'
+    }
+  },
+
+  // 分享到朋友圈
+  onShareTimeline: function () {
+    return {
+      title: '合同避坑指南'
+    }
   }
 })

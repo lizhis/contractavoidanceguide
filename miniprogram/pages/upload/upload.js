@@ -25,6 +25,22 @@ Page({
     })
   },
 
+  // 发送给朋友
+  onShareAppMessage: function () {
+    return {
+      title: '合同避坑指南',
+      desc: '上传合同，帮你识别霸王条款',
+      path: '/pages/upload/upload'
+    }
+  },
+
+  // 分享到朋友圈
+  onShareTimeline: function () {
+    return {
+      title: '合同避坑指南'
+    }
+  },
+
   /**
    * 上传区域点击（默认触发聊天选择）
    */

@@ -15,11 +15,18 @@
     "miniprogram": {
       "list": [
         {
-          "name": "pages/test/test",
-          "pathName": "pages/test/test",
+          "name": "pages/admin/admin",
+          "pathName": "pages/admin/admin",
           "query": "",
           "scene": null,
           "launchMode": "default"
+        },
+        {
+          "name": "pages/test/test",
+          "pathName": "pages/test/test",
+          "query": "",
+          "launchMode": "default",
+          "scene": null
         },
         {
           "name": "pages/report/report",
