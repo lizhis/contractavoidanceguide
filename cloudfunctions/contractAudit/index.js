@@ -488,6 +488,7 @@ async function retrieveSimilarClauses(text, clauseType) {
     }
 
     // 2. Milvus HTTP API 检索 Top-3
+    console.log('开始 Milvus 检索，vector 维度:', vector.length)
     const searchRes = await axios.post(
       `${MILVUS_HOST}/v1/vector/search`,
       {
@@ -504,6 +505,7 @@ async function retrieveSimilarClauses(text, clauseType) {
         timeout: 10000
       }
     )
+    console.log('Milvus 检索响应:', JSON.stringify(searchRes.data).substring(0, 300))
 
     const results = searchRes.data?.data?.results
     if (results && results.length > 0) {
@@ -512,7 +514,9 @@ async function retrieveSimilarClauses(text, clauseType) {
     }
     return []
   } catch (err) {
-    console.warn('RAG 检索失败:', err.message)
+    const status = err.response?.status
+    const msg = err.response?.data?.message || err.message
+    console.warn('RAG 检索失败:', status, msg)
     return []
   }
 }
