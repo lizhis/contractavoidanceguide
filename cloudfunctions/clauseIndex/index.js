@@ -61,7 +61,7 @@ exports.main = async (event, context) => {
   const texts = clauses.map(c => c.clause_text)
   console.log('调用 MiniMax Embedding 生成向量...')
   const embeddingRes = await axios.post(
-    'https://api.minimaxi.com/v1/text/embeddings',
+    'https://api.minimaxi.com/v1/embeddings',
     { model: 'embo-01', texts },
     {
       headers: {

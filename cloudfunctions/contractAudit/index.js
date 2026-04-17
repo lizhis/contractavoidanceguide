@@ -467,7 +467,7 @@ async function retrieveSimilarClauses(text, clauseType) {
   try {
     // 1. 生成向量
     const embeddingRes = await axios.post(
-      'https://api.minimaxi.com/v1/text/embeddings',
+      'https://api.minimaxi.com/v1/embeddings',
       { model: 'embo-01', texts: [text] },
       {
         headers: {
