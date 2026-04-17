@@ -59,7 +59,7 @@ exports.main = async (event, context) => {
 
   // 3. 批量生成向量
   const texts = clauses.map(c => c.clause_text)
-  console.log('调用 MiniMax Embedding 生成向量...')
+  console.log('调用 MiniMax Embedding 生成向量，文本数:', texts.length)
   const embeddingRes = await axios.post(
     'https://api.minimaxi.com/v1/embeddings',
     { model: 'embo-01', texts },
@@ -71,6 +71,8 @@ exports.main = async (event, context) => {
       timeout: 60000
     }
   )
+  console.log('Embedding API 响应状态:', embeddingRes.status)
+  console.log('Embedding API 响应数据:', JSON.stringify(embeddingRes.data).substring(0, 500))
   const embeddings = embeddingRes.data?.data?.map(item => item.embedding) || []
   console.log('向量生成完成，有效向量:', embeddings.filter(e => e).length)
 
