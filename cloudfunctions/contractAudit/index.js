@@ -458,8 +458,9 @@ async function retrieveSimilarClauses(text, clauseType) {
   const MILVUS_HOST = process.env.MILVUS_HOST
   const MILVUS_TOKEN = process.env.MILVUS_TOKEN
   const MINIMAX_API_KEY = process.env.MINIMAX_API_KEY
+  const MINIMAX_GROUP_ID = process.env.MINIMAX_GROUP_ID
 
-  if (!MILVUS_HOST || !MINIMAX_API_KEY) {
+  if (!MILVUS_HOST || !MINIMAX_API_KEY || !MINIMAX_GROUP_ID) {
     console.warn('Milvus 或 MiniMax 未配置，跳过 RAG 检索')
     return []
   }
@@ -467,8 +468,8 @@ async function retrieveSimilarClauses(text, clauseType) {
   try {
     // 1. 生成向量
     const embeddingRes = await axios.post(
-      'https://api.minimaxi.com/v1/embeddings',
-      { model: 'embo-01', texts: [text] },
+      `https://api.minimax.chat/v1/embeddings?GroupId=${MINIMAX_GROUP_ID}`,
+      { model: 'embo-01', texts: [text], type: 'db' },
       {
         headers: {
           'Authorization': `Bearer ${MINIMAX_API_KEY}`,

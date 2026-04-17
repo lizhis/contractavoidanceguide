@@ -6,10 +6,10 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const COLLECTION_NAME = 'contract_clauses'
 
 exports.main = async (event, context) => {
-  const { MILVUS_HOST, MILVUS_TOKEN, MINIMAX_API_KEY } = process.env
+  const { MILVUS_HOST, MILVUS_TOKEN, MINIMAX_API_KEY, MINIMAX_GROUP_ID } = process.env
 
-  if (!MILVUS_HOST || !MILVUS_TOKEN || !MINIMAX_API_KEY) {
-    return { success: false, error: '缺少环境变量配置：MILVUS_HOST, MILVUS_TOKEN, MINIMAX_API_KEY' }
+  if (!MILVUS_HOST || !MILVUS_TOKEN || !MINIMAX_API_KEY || !MINIMAX_GROUP_ID) {
+    return { success: false, error: '缺少环境变量配置：MILVUS_HOST, MILVUS_TOKEN, MINIMAX_API_KEY, MINIMAX_GROUP_ID' }
   }
 
   console.log('开始构建 Milvus 索引...')
@@ -61,10 +61,11 @@ exports.main = async (event, context) => {
   const texts = clauses.map(c => c.clause_text)
   console.log('调用 MiniMax Embedding 生成向量，文本数:', texts.length)
   const embeddingRes = await axios.post(
-    'https://api.minimaxi.com/v1/embeddings',
+    `https://api.minimax.chat/v1/embeddings?GroupId=${MINIMAX_GROUP_ID}`,
     {
       model: 'embo-01',
-      texts: texts
+      texts: texts,
+      type: 'db'
     },
     {
       headers: {
