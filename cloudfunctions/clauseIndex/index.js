@@ -62,7 +62,10 @@ exports.main = async (event, context) => {
   console.log('调用 MiniMax Embedding 生成向量，文本数:', texts.length)
   const embeddingRes = await axios.post(
     'https://api.minimaxi.com/v1/embeddings',
-    { model: 'embo-01', texts },
+    {
+      model: 'embo-01',
+      texts: texts
+    },
     {
       headers: {
         'Authorization': `Bearer ${MINIMAX_API_KEY}`,
@@ -73,8 +76,10 @@ exports.main = async (event, context) => {
   )
   console.log('Embedding API 响应状态:', embeddingRes.status)
   console.log('Embedding API 响应数据:', JSON.stringify(embeddingRes.data).substring(0, 500))
-  const embeddings = embeddingRes.data?.data?.map(item => item.embedding) || []
-  console.log('向量生成完成，有效向量:', embeddings.filter(e => e).length)
+  // MiniMax 返回格式：{ vectors: [[0.1, 0.2, ...], ...] }
+  const vectors = embeddingRes.data?.vectors
+  const embeddings = (vectors && Array.isArray(vectors)) ? vectors : []
+  console.log('向量生成完成，有效向量:', embeddings.filter(e => e && e.length > 0).length)
 
   // 4. 构造插入数据
   const vectors = clauses

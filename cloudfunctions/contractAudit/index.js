@@ -478,8 +478,10 @@ async function retrieveSimilarClauses(text, clauseType) {
       }
     )
 
-    const vector = embeddingRes.data?.data?.[0]?.embedding
-    if (!vector) {
+    // MiniMax 返回格式：{ vectors: [[0.1, 0.2, ...]] }
+    const vectors = embeddingRes.data?.vectors
+    const vector = (vectors && Array.isArray(vectors) && vectors[0]) ? vectors[0] : null
+    if (!vector || vector.length === 0) {
       console.warn('Embedding 生成失败，跳过 RAG 检索')
       return []
     }
